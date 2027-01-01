@@ -384,6 +384,7 @@ int demo_session(const char* json) {
   config.replayOccupyOnResume = readBool(json, "resumeOccupy", config.replayOccupyOnResume);
   config.recalculateOnResume = readBool(json, "recalculateOnResume", config.recalculateOnResume);
   config.signalEachAlternatingPeriod = readBool(json, "signalEachPeriod", config.signalEachAlternatingPeriod);
+  config.autoScoring = readBool(json, "autoScoring", config.autoScoring);
   config.abcdRotation = readBool(json, "abcdRotation", config.abcdRotation);
   config.shootOff = readBool(json, "shootOff", config.shootOff);
   config.breakEnabled = readBool(json, "breakEnabled", config.breakEnabled);

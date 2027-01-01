@@ -20,6 +20,13 @@ Signals the field hears:
 
 Yellow is visual only, and is not used in alternating shooting or practice.
 
+With **Scoring after an end** set to *Automatic*, the clock skips the red
+"finished" wait on the last wave of an end: the three scoring sounds play the
+moment the end finishes and the panel shows scoring right away, so the manual
+**Score** step disappears. The two stop sounds are not played in that case —
+ sounded together the two and three beeps would be heard as one five-beep
+burst, which is the emergency pattern.
+
 ---
 
 ## Individual qualification (both details together)
@@ -44,7 +51,9 @@ flowchart TD
 ```
 
 Operator buttons follow the next stage: **Start Shoot**, **Stop shooting**,
-**Score**, then **Start Shoot** again. **Emergency** is always available.
+**Score**, then **Start Shoot** again. **Emergency** is always available. With
+*Scoring after an end* set to *Automatic*, the **Score** step is not needed: the
+three scoring sounds play as soon as the end finishes.
 
 ---
 

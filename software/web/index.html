@@ -211,6 +211,16 @@
       </div>
       <div class="row">
         <div>
+          <label for="autoScoring">Scoring after an end</label>
+          <select id="autoScoring" onchange="saveSession()">
+            <option value="false">Director clears the line (Art. 11.3.2)</option>
+            <option value="true">Automatic — 3 sounds, straight to scoring</option>
+          </select>
+        </div>
+        <div></div>
+      </div>
+      <div class="row">
+        <div>
           <label for="abcdRotation">AB / CD rotation (Art. 11.2.3.1)</label>
           <select id="abcdRotation" onchange="onAbcdRotationChange()">
             <option value="true">On — AB then CD, rotating each end</option>
@@ -573,6 +583,7 @@
         recalculateOnResume: $('recalculateOnResume').value === 'true',
         firstShooter: +$('firstShooter').value,
         signalEachPeriod: $('signalEachPeriod').value === 'true',
+        autoScoring: $('autoScoring').value === 'true',
         abcdRotation: $('abcdRotation').value === 'true',
         waves: +$('waves').value,
         details: +$('waves').value === 1 ? 1 : +$('waves').value,
@@ -636,6 +647,7 @@
       }
       if (document.activeElement !== $('firstShooter')) $('firstShooter').value = String(state.firstShooter);
       if (document.activeElement !== $('signalEachPeriod')) $('signalEachPeriod').value = String(state.signalEachPeriod);
+      if (document.activeElement !== $('autoScoring')) $('autoScoring').value = String(state.autoScoring === true);
       if (document.activeElement !== $('abcdRotation')) $('abcdRotation').value = String(state.abcdRotation);
       if (document.activeElement !== $('waves')) {
         $('waves').value = String(state.waves || (state.abcdRotation ? Math.min(state.details || 2, 3) : 1));
@@ -778,6 +790,7 @@
         resumeOccupy: $('resumeOccupy').value === 'true',
         recalculateOnResume: $('recalculateOnResume').value === 'true',
         signalEachPeriod: $('signalEachPeriod').value === 'true',
+        autoScoring: $('autoScoring').value === 'true',
         abcdRotation: $('abcdRotation').value === 'true',
         shootOff: $('shootOff').value === 'true',
         breakEnabled: $('breakEnabled').value === 'true',

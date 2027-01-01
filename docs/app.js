@@ -56,6 +56,7 @@ function draftFromForm(state) {
     resumeOccupy: $('resumeOccupy').value === 'true',
     recalculateOnResume: $('recalculateOnResume').value === 'true',
     firstShooter: +$('firstShooter').value,
+    autoScoring: $('autoScoring').value === 'true',
     abcdRotation: $('abcdRotation').value === 'true',
     waves: +$('waves').value,
     details: +$('waves').value === 1 ? 1 : +$('waves').value,
@@ -231,6 +232,7 @@ function apply(state) {
     $('recalculateOnResume').value = String(state.recalculateOnResume === true);
   }
   if (document.activeElement !== $('firstShooter')) $('firstShooter').value = String(state.firstShooter || 1);
+  if (document.activeElement !== $('autoScoring')) $('autoScoring').value = String(state.autoScoring === true);
   if (document.activeElement !== $('abcdRotation')) $('abcdRotation').value = String(!!state.abcdRotation);
   if (document.activeElement !== $('waves')) {
     $('waves').value = String(state.waves || (state.abcdRotation ? Math.min(state.details || 2, 3) : 1));
@@ -430,6 +432,7 @@ try {
       resumeOccupy: $('resumeOccupy').value === 'true',
       recalculateOnResume: $('recalculateOnResume').value === 'true',
       signalEachPeriod: true,
+      autoScoring: $('autoScoring').value === 'true',
       abcdRotation: waves !== 1,
       shootOff: false,
       breakEnabled: $('breakEnabled').value === 'true',

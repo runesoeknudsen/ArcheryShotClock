@@ -62,6 +62,14 @@ struct SessionConfig {
   // period, only at the start of the match. Turn this off in that situation.
   bool signalEachAlternatingPeriod = true;
 
+  // The book leaves the move from shooting to scoring to the director, who
+  // judges that the line is clear (Art. 11.3.2). Clubs that run without a
+  // director at the panel can instead have the clock signal scoring by itself:
+  // when the end finishes it gives the three scoring sounds and shows SCORING
+  // straight away, skipping the red "finished" wait. Technical Control also
+  // waits in that finished state, so it cannot be started while this is on.
+  bool autoScoring = false;
+
   // Art. 11.2.3.1: AB/CD detail rotation, with ten seconds for one detail to
   // leave and the next to occupy the line. Qualification defaults to this.
   bool abcdRotation = true;

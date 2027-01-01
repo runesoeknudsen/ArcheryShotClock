@@ -39,6 +39,7 @@ struct Settings {
   uint8_t details;
   uint8_t waves;
   bool shootOff;            // Art. 12.5
+  bool autoScoring;         // Issue #22: signal scoring when the end finishes
   uint32_t practiceMs;      // Chapter 14
   uint8_t division;         // Core::Division, Art. 12.1.4
   bool matchLogic;

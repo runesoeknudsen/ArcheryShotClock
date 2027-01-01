@@ -263,6 +263,7 @@ void WebUi::handleSession() {
   config.replayOccupyOnResume = readJsonBool(body, "resumeOccupy", config.replayOccupyOnResume);
   config.recalculateOnResume = readJsonBool(body, "recalculateOnResume", config.recalculateOnResume);
   config.signalEachAlternatingPeriod = readJsonBool(body, "signalEachPeriod", config.signalEachAlternatingPeriod);
+  config.autoScoring = readJsonBool(body, "autoScoring", config.autoScoring);
   config.abcdRotation = readJsonBool(body, "abcdRotation", config.abcdRotation);
   config.shootOff = readJsonBool(body, "shootOff", config.shootOff);
   config.breakEnabled = readJsonBool(body, "breakEnabled", config.breakEnabled);

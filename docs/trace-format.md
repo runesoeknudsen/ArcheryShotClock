@@ -107,7 +107,7 @@ Article 11.3 are load-bearing — officials are trained to recognise them — so
 | `OCCUPY_LINE` | 2 | Athletes occupy the shooting line |
 | `START` | 1 | Shooting begins |
 | `STOP` | 2 | Shooting time finished |
-| `SCORING` | 3 | Scoring may begin |
+| `SCORING` | 3 | Scoring may begin (at the end finish too, when automatic scoring is on) |
 | `EMERGENCY` | ≥5 | All shooting must cease (Art. 11.3.3) |
 | `RESUME` | 1 | Resume after suspension |
 
