@@ -27,7 +27,7 @@ import sys
 from dataclasses import dataclass, field
 from typing import Any, Iterable, Sequence
 
-SUPPORTED_SCHEMA = 3
+SUPPORTED_SCHEMA = 4
 
 ERROR = "error"
 WARNING = "warning"
@@ -958,17 +958,17 @@ def summarise(capture: Capture, findings: Sequence[Finding]) -> dict[str, Any]:
 
 
 GOOD_LOG = """\
-{"t":10,"seq":1,"r":"BOOT","fw":"selftest","schema":3,"level":"MINIMAL"}
+{"t":10,"seq":1,"r":"BOOT","fw":"selftest","schema":4,"level":"MINIMAL"}
 {"t":12,"seq":2,"r":"RULE","art":"11.2.1.1","what":"period","arrows":3,"per_arrow_ms":30000,"period_ms":90000,"reason":"ANNOUNCED"}
 {"t":20,"seq":3,"r":"INPUT","src":"web","ctl":"start","hold_ms":0}
-{"t":20,"seq":4,"r":"STATE","cause":"start","schema":3,"phase":"OCCUPY","light":"RED","mode":"IND_NONALT","disp":"CLOCK","rem_ms":10000,"per_ms":90000,"end":1,"set":0,"arrows":0,"arrows_per_end":3,"shooter":0,"score":[0,0],"set_points":[0,0],"run":true,"fin":false,"snd":true,"bt":false,"bri":16}
+{"t":20,"seq":4,"r":"STATE","cause":"start","schema":4,"phase":"OCCUPY","light":"RED","mode":"IND_NONALT","disp":"CLOCK","rem_ms":10000,"per_ms":90000,"end":1,"set":0,"arrows":0,"arrows_per_end":3,"shooter":0,"score":[0,0],"set_points":[0,0],"run":true,"fin":false,"snd":true,"bt":false,"bri":16}
 {"t":20,"seq":5,"r":"SIGNAL","code":"OCCUPY_LINE","beeps":2,"art":"11.3.1"}
 {"t":20,"seq":6,"r":"RENDER","content":"CLOCK","light":"RED","text":"00:10","crc":111,"lit":40}
-{"t":10020,"seq":7,"r":"STATE","cause":"tick","schema":3,"phase":"SHOOTING","light":"GREEN","mode":"IND_NONALT","disp":"CLOCK","rem_ms":90000,"per_ms":90000,"end":1,"set":0,"arrows":0,"arrows_per_end":3,"shooter":0,"score":[0,0],"set_points":[0,0],"run":true,"fin":false,"snd":true,"bt":false,"bri":16}
+{"t":10020,"seq":7,"r":"STATE","cause":"tick","schema":4,"phase":"SHOOTING","light":"GREEN","mode":"IND_NONALT","disp":"CLOCK","rem_ms":90000,"per_ms":90000,"end":1,"set":0,"arrows":0,"arrows_per_end":3,"shooter":0,"score":[0,0],"set_points":[0,0],"run":true,"fin":false,"snd":true,"bt":false,"bri":16}
 {"t":10020,"seq":8,"r":"SIGNAL","code":"START","beeps":1,"art":"11.3.1"}
 {"t":10020,"seq":9,"r":"RENDER","content":"CLOCK","light":"GREEN","text":"01:30","crc":222,"lit":60}
-{"t":70020,"seq":10,"r":"STATE","cause":"tick","schema":3,"phase":"WARNING","light":"YELLOW","mode":"IND_NONALT","disp":"CLOCK","rem_ms":30000,"per_ms":90000,"end":1,"set":0,"arrows":2,"arrows_per_end":3,"shooter":0,"score":[0,0],"set_points":[0,0],"run":true,"fin":false,"snd":true,"bt":false,"bri":16}
-{"t":100020,"seq":11,"r":"STATE","cause":"finish","schema":3,"phase":"FINISHED","light":"RED","mode":"IND_NONALT","disp":"CLOCK","rem_ms":0,"per_ms":90000,"end":1,"set":0,"arrows":3,"arrows_per_end":3,"shooter":0,"score":[0,0],"set_points":[0,0],"run":false,"fin":true,"snd":true,"bt":false,"bri":16}
+{"t":70020,"seq":10,"r":"STATE","cause":"tick","schema":4,"phase":"WARNING","light":"YELLOW","mode":"IND_NONALT","disp":"CLOCK","rem_ms":30000,"per_ms":90000,"end":1,"set":0,"arrows":2,"arrows_per_end":3,"shooter":0,"score":[0,0],"set_points":[0,0],"run":true,"fin":false,"snd":true,"bt":false,"bri":16}
+{"t":100020,"seq":11,"r":"STATE","cause":"finish","schema":4,"phase":"FINISHED","light":"RED","mode":"IND_NONALT","disp":"CLOCK","rem_ms":0,"per_ms":90000,"end":1,"set":0,"arrows":3,"arrows_per_end":3,"shooter":0,"score":[0,0],"set_points":[0,0],"run":false,"fin":true,"snd":true,"bt":false,"bri":16}
 {"t":100020,"seq":12,"r":"SIGNAL","code":"STOP","beeps":2,"art":"11.3.1"}
 {"t":100520,"seq":13,"r":"SIGNAL","code":"SCORING","beeps":3,"art":"11.3.1"}
 {"t":101000,"seq":14,"r":"RULE","art":"12.1.4.1","what":"set_points","end":1,"total_a":27,"total_b":25,"awarded_a":2,"awarded_b":0,"set_points_a":2,"set_points_b":0}
@@ -981,12 +981,12 @@ GOOD_LOG = """\
 """
 
 BAD_LOG = """\
-{"t":10,"seq":1,"r":"BOOT","fw":"selftest","schema":3,"level":"MINIMAL"}
-{"t":15,"seq":2,"r":"STATE","cause":"boot","schema":3,"phase":"IDLE","light":"OFF","mode":"IND_NONALT","disp":"CLOCK","rem_ms":60000,"per_ms":60000,"end":1,"set":0,"arrows":0,"arrows_per_end":3,"shooter":0,"score":[0,0],"set_points":[0,0],"run":false,"fin":false,"snd":true,"bt":false,"bri":16}
+{"t":10,"seq":1,"r":"BOOT","fw":"selftest","schema":4,"level":"MINIMAL"}
+{"t":15,"seq":2,"r":"STATE","cause":"boot","schema":4,"phase":"IDLE","light":"OFF","mode":"IND_NONALT","disp":"CLOCK","rem_ms":60000,"per_ms":60000,"end":1,"set":0,"arrows":0,"arrows_per_end":3,"shooter":0,"score":[0,0],"set_points":[0,0],"run":false,"fin":false,"snd":true,"bt":false,"bri":16}
 {"t":16,"seq":3,"r":"RULE","art":"11.2.1.2","what":"period","arrows":3,"per_arrow_ms":30000,"period_ms":100000,"reason":"OTHER"}
-{"t":20,"seq":4,"r":"STATE","cause":"start","schema":3,"phase":"SHOOTING","light":"RED","mode":"IND_NONALT","disp":"CLOCK","rem_ms":60000,"per_ms":60000,"end":1,"set":0,"arrows":0,"arrows_per_end":3,"shooter":0,"score":[0,0],"set_points":[0,0],"run":true,"fin":false,"snd":true,"bt":false,"bri":16}
+{"t":20,"seq":4,"r":"STATE","cause":"start","schema":4,"phase":"SHOOTING","light":"RED","mode":"IND_NONALT","disp":"CLOCK","rem_ms":60000,"per_ms":60000,"end":1,"set":0,"arrows":0,"arrows_per_end":3,"shooter":0,"score":[0,0],"set_points":[0,0],"run":true,"fin":false,"snd":true,"bt":false,"bri":16}
 {"t":21,"seq":5,"r":"RENDER","content":"CLOCK","light":"RED","text":"00:15","crc":333,"lit":40}
-{"t":30020,"seq":8,"r":"STATE","cause":"tick","schema":3,"phase":"WARNING","light":"YELLOW","mode":"IND_ALT","disp":"CLOCK","rem_ms":30000,"per_ms":60000,"end":1,"set":0,"arrows":1,"arrows_per_end":3,"shooter":1,"score":[0,0],"set_points":[0,0],"run":true,"fin":false,"snd":true,"bt":false,"bri":16}
+{"t":30020,"seq":8,"r":"STATE","cause":"tick","schema":4,"phase":"WARNING","light":"YELLOW","mode":"IND_ALT","disp":"CLOCK","rem_ms":30000,"per_ms":60000,"end":1,"set":0,"arrows":1,"arrows_per_end":3,"shooter":1,"score":[0,0],"set_points":[0,0],"run":true,"fin":false,"snd":true,"bt":false,"bri":16}
 {"t":40020,"seq":9,"r":"RULE","art":"11.2.4.1","what":"resume_recalc","clock_ms":9000,"unshot":2,"per_arrow_ms":30000,"result_ms":9000,"reason":"flat_per_arrow"}
 {"t":40120,"seq":10,"r":"RULE","art":"11.2.2","what":"extend_time","before_ms":30000,"added_ms":15000,"after_ms":40000,"reason":"director"}
 {"t":40220,"seq":11,"r":"RULE","art":"11.2.3.2","what":"handoff","from":1,"to":2,"banked_ms":0,"arrows_from":1,"reason":"director"}
@@ -994,7 +994,7 @@ BAD_LOG = """\
 {"t":40420,"seq":13,"r":"RULE","art":"12.1.4.1","what":"set_points","end":1,"total_a":25,"total_b":27,"awarded_a":2,"awarded_b":0,"set_points_a":2,"set_points_b":0}
 {"t":40520,"seq":14,"r":"RULE","art":"13.3","what":"forfeit_highest","side":0,"arrow_index":0,"lost_value":10,"before":27,"after":20,"reason":"judge decision"}
 {"t":60020,"seq":15,"r":"SIGNAL","code":"STOP","beeps":1,"art":"11.3.1"}
-{"t":60021,"seq":16,"r":"STATE","cause":"finish","schema":3,"phase":"FINISHED","light":"RED","mode":"IND_ALT","disp":"CLOCK","rem_ms":500,"per_ms":60000,"end":1,"set":0,"arrows":3,"arrows_per_end":3,"shooter":0,"score":[0,0],"set_points":[0,0],"run":false,"fin":true,"snd":true,"bt":false,"bri":16}
+{"t":60021,"seq":16,"r":"STATE","cause":"finish","schema":4,"phase":"FINISHED","light":"RED","mode":"IND_ALT","disp":"CLOCK","rem_ms":500,"per_ms":60000,"end":1,"set":0,"arrows":3,"arrows_per_end":3,"shooter":0,"score":[0,0],"set_points":[0,0],"run":false,"fin":true,"snd":true,"bt":false,"bri":16}
 {"t":60022,"seq":17,"r":"ERR","code":"nvs","detail":"write failed"}
 {"t":60023,"seq":18,"r":"HEALTH","heap":21000,"heap_min":14000,"heap_block":4000,"ap_clients":1}
 """

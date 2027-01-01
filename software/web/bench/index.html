@@ -1,0 +1,116 @@
+<!doctype html>
+<!--
+  Bench page for the browser test suite. It runs the same WASM core the
+  browser demo uses, without the demo's paint loop, so tests can drive the
+  clock themselves: in real time to measure actual sound timing, or on a
+  virtual clock to compress a whole match into milliseconds.
+
+  This page is not part of the browser demo, is not synced into docs/, and is
+  not embedded into the firmware image.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Shot clock bench</title>
+  </head>
+  <body>
+    <script type="module">
+      import { createEngine } from '../demo/engine.js';
+
+      const engine = await createEngine();
+      const raw = window.__demoEngine;
+
+      function ceilSeconds(remainingMs) {
+        return Math.ceil(remainingMs / 1000);
+      }
+
+      // Runs one session and reports what the field would experience.
+      // profile = {
+      //   session: session JSON for /demo_session,
+      //   beepMs, gapMs: sound pattern to set,
+      //   realTime: advance with requestAnimationFrame and real performance.now,
+      //   virtual: advance time in 50 ms synthetic steps of our own,
+      //   runMs: how long (virtual or real) to run after setup,
+      //   at: list of { atMs, action, arg } controls to press.
+      // }
+      async function run(profile) {
+        const start = performance.now();
+
+        // The core's clock is driven entirely from here, so session setup and
+        // the sound pattern are applied against the core's own boot time and
+        // the first tick defines t=0 of the run.
+        engine.session(profile.session);
+        engine.sound({ beepMs: profile.beepMs, gapMs: profile.gapMs });
+        const base = performance.now();
+
+        const pending = (profile.at || []).slice().sort((a, b) => a.atMs - b.atMs);
+        const edges = [];
+        const secondChanges = [];
+        let lastSecond = null;
+        let lastLogSeq = 0;
+
+        // The log grows while we run; remember where it started so the caller
+        // only sees this run's records.
+        lastLogSeq = lastSeqOf(engine.log(0).lines);
+        let lastActiveEdge = engine.soundActive();
+
+        const record = virtualT => {
+          const state = raw.rawState();
+          const active = engine.soundActive();
+          if (active !== lastActiveEdge) {
+            edges.push({ t: virtualT != null ? virtualT : Math.round(performance.now() - start), on: active });
+            lastActiveEdge = active;
+          }
+          const second = ceilSeconds(state.remainingMs);
+          if (lastSecond !== null && second !== lastSecond) {
+            secondChanges.push({ t: virtualT != null ? virtualT : Math.round(performance.now() - start), second });
+          }
+          lastSecond = second;
+        };
+
+        if (profile.realTime) {
+          const endAt = performance.now() + profile.runMs;
+          while (performance.now() < endAt) {
+            await new Promise(resolve => requestAnimationFrame(resolve));
+            while (pending.length && pending[0].atMs <= performance.now() - start) {
+              const due = pending.shift();
+              raw.control(due.action, due.arg || 0);
+            }
+            engine.tick();
+            record(null);
+          }
+        } else {
+          for (let t = 0; t <= profile.runMs; t += 50) {
+            raw.tickAt(base + t);
+            while (pending.length && pending[0].atMs <= t) {
+              const due = pending.shift();
+              raw.control(due.action, due.arg || 0);
+            }
+            record(t);
+          }
+        }
+
+        const lines = engine
+          .log(lastLogSeq)
+          .lines.map(line => (typeof line === 'string' ? line : JSON.stringify(line)));
+        return { edges, secondChanges, log: lines };
+      }
+
+      function lastSeqOf(lines) {
+        for (let index = lines.length - 1; index >= 0; index--) {
+          const line = lines[index];
+          try {
+            const parsed = typeof line === 'string' ? JSON.parse(line) : line;
+            if (parsed && typeof parsed.seq === 'number') return parsed.seq;
+          } catch {
+            continue;
+          }
+        }
+        return 0;
+      }
+
+      window.__benchReady = true;
+      window.__bench = { run };
+    </script>
+  </body>
+</html>

@@ -93,8 +93,21 @@ public:
   // where it matters (long-press Stop), otherwise 0.
   void input(uint32_t nowMs, const char* source, const char* control, uint32_t holdMs);
 
-  // A light or sound output, with the article that prescribes it.
+  // A light or sound output, with the article that prescribes it. Carries the
+  // current beep/gap pattern when one has been announced, so a serial capture
+  // can validate the boundaries of what the field heard.
   void signal(uint32_t nowMs, const char* code, uint8_t beeps, const char* article);
+
+  // The sound pattern a signal is expected to follow, announced by the sound
+  // layer when it changes or plays. Purely descriptive state; it appears as
+  // beep_ms and gap_ms fields on SIGNAL records.
+  void soundPattern(uint16_t beepMs, uint16_t gapMs);
+
+  // A sound on/off boundary while a signal is being sounded, so a serial
+  // capture can check the actual pattern the field heard: each edge carries
+  // the beeps still to sound (including this one), the total the signal
+  // started with, and the beep length in ms (0 on the falling edge).
+  void sound(uint32_t nowMs, bool on, uint8_t remaining, uint8_t total, uint16_t beepMs);
 
   // A rulebook decision: which article, what was decided, from which inputs,
   // and why. This is what makes the log verifiable rather than merely
@@ -151,6 +164,11 @@ private:
   TraceLevel level_;
   uint32_t sequence_;
   bool truncated_;
+  // The sound pattern the signal layer announced, embedded in SIGNAL records
+  // so a capture can validate the on/off boundaries it describes. Zero until
+  // announced.
+  uint16_t patternBeepMs_;
+  uint16_t patternGapMs_;
   char buffer_[TRACE_LINE_MAX];
 };
 

@@ -318,7 +318,7 @@ void ShotClock::finish(uint32_t now, const char* reason) {
   // sounds then replace the two stop sounds: sounded back to back the two and
   // three beeps would be heard as one five-beep burst, which is the emergency
   // pattern of Art. 11.3.3.
-  if (config_.autoScoring && !technicalControl_ && !moreDetailsThisEnd()) {
+  if (config_.autoScoring && config_.mode != Mode::Practice && !technicalControl_ && !moreDetailsThisEnd()) {
     const TraceField scoringFields[] = {
         {"arrows_shot", state_.arrowsShot},
         {"arrows_per_end", state_.arrowsPerEnd},

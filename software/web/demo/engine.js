@@ -4,6 +4,18 @@ import createDemoModule from './core.js';
 export async function createEngine() {
   const Module = await createDemoModule();
 
+  // Bench hook: lets tests drive the raw core and read the trace log the
+  // serial monitor would show on the device. Everything here is raw: the
+  // caller owns the clock and ticks explicitly.
+  window.__demoEngine = {
+    tick: () => Module._demo_tick(Math.floor(performance.now())),
+    tickAt: t => Module._demo_tick(Math.floor(t)),
+    log: after => JSON.parse(Module.UTF8ToString(Module._demo_log_json(after))),
+    rawState: () => JSON.parse(Module.UTF8ToString(Module._demo_state_json())),
+    control: (action, arg = 0) => Module.ccall('demo_control', 'number', ['string', 'number'], [action, arg]),
+    session: body => Module.ccall('demo_session', 'number', ['string'], [JSON.stringify(body)]),
+  };
+
   function stateJson() {
     return JSON.parse(Module.UTF8ToString(Module._demo_state_json()));
   }

@@ -135,7 +135,13 @@ bool parseTraceLevel(const char* text, TraceLevel& level) {
   return false;
 }
 
-Tracer::Tracer(TraceSink& sink) : sink_(sink), level_(TraceLevel::Off), sequence_(0), truncated_(false) {
+Tracer::Tracer(TraceSink& sink)
+    : sink_(sink),
+      level_(TraceLevel::Off),
+      sequence_(0),
+      truncated_(false),
+      patternBeepMs_(0),
+      patternGapMs_(0) {
   buffer_[0] = '\0';
 }
 
@@ -143,6 +149,11 @@ void Tracer::setLevel(TraceLevel level) { level_ = level; }
 TraceLevel Tracer::level() const { return level_; }
 uint32_t Tracer::sequence() const { return sequence_; }
 bool Tracer::lastLineTruncated() const { return truncated_; }
+
+void Tracer::soundPattern(uint16_t beepMs, uint16_t gapMs) {
+  patternBeepMs_ = beepMs;
+  patternGapMs_ = gapMs;
+}
 
 Tracer::Line Tracer::begin(uint32_t nowMs, const char* kind) {
   Line line(buffer_);
@@ -218,7 +229,21 @@ void Tracer::signal(uint32_t nowMs, const char* code, uint8_t beeps, const char*
   Line line = begin(nowMs, "SIGNAL");
   line.text("code", code);
   line.unsigned32("beeps", beeps);
+  if (patternBeepMs_ != 0) {
+    line.unsigned32("beep_ms", patternBeepMs_);
+    line.unsigned32("gap_ms", patternGapMs_);
+  }
   line.text("art", article);
+  emit(line);
+}
+
+void Tracer::sound(uint32_t nowMs, bool on, uint8_t remaining, uint8_t total, uint16_t beepMs) {
+  if (level_ == TraceLevel::Off) return;
+  Line line = begin(nowMs, "SOUND");
+  line.boolean("on", on);
+  line.unsigned32("left", remaining);
+  line.unsigned32("of", total);
+  if (on) line.unsigned32("beep_ms", beepMs);
   emit(line);
 }
 
