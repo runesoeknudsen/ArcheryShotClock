@@ -1,5 +1,20 @@
 const { test, expect } = require('@playwright/test');
 
+// The panel text the firmware renders between ends for group sessions: the
+// next end number and the order it will be shot in, derived the same way the
+// core derives it.
+function nextBetweenEndsText(state) {
+  const details = Math.min(state.details || 1, 4);
+  const next = Math.min((state.end || 1) + 1, 99);
+  const singles = (state.waves || 1) === 3;
+  const names = singles ? ['A', 'B', 'C'] : ['AB', 'CD', 'EF', 'GH'];
+  const order = [];
+  for (let step = 0; step < details; step++) {
+    order.push(names[(((next - 1 + step) % details) + 1) - 1]);
+  }
+  return `Next ${next} ${order.join(' ')}`;
+}
+
 // The page is the director's console, so these tests check that it shows the
 // rulebook state truthfully and that a control the current phase forbids
 // cannot be pressed at all.
@@ -155,7 +170,7 @@ function mockApi(page) {
       state.phase = 'FINISHED';
       state.light = 'RED';
       state.remainingMs = 0;
-      state.panelText = state.showEndLabels !== false ? ('End ' + state.end) : '0';
+      state.panelText = state.showEndLabels !== false ? nextBetweenEndsText(state) : '0';
       const after = state.breakAfterEnds || 0;
       if (state.technicalControl) {
         state.technicalControl = false;
@@ -166,7 +181,7 @@ function mockApi(page) {
         state.breakRemainingMs = remaining;
         state.breakCountdownVisible = false;
         state.remainingMs = 0;
-        state.panelText = state.showEndLabels !== false ? ('End ' + state.end) : '0';
+        state.panelText = state.showEndLabels !== false ? nextBetweenEndsText(state) : '0';
         await route.fulfill({ contentType: 'application/json', body: JSON.stringify(state) });
         return;
       }
@@ -200,7 +215,9 @@ function mockApi(page) {
         return;
       }
       state.phase = 'SCORING';
-      if (state.showEndLabels !== false) state.panelText = 'Scoring ' + state.end;
+      if (state.showEndLabels !== false) {
+        state.panelText = state.abcdRotation && (state.details || 1) > 1 ? nextBetweenEndsText(state) : ('Scoring ' + state.end);
+      }
     }
     if (body.action === 'next_end') {
       const after = state.breakAfterEnds || 0;
