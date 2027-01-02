@@ -100,6 +100,14 @@ struct SessionConfig {
   uint8_t qualificationRounds = 2;
 };
 
+// Longest break the settings allow is 99 minutes; the warning threshold and
+// tone below are project decisions, not rulebook values.
+
+constexpr uint32_t BREAK_WARNING_REMAINING_MS = 2 * 60 * 1000;
+// The warning is one continuous tone, deliberately not a beep count from
+// Article 11.3 so the field can tell it apart from the shooting signals.
+constexpr uint32_t BREAK_WARNING_TONE_MS = 3000;
+
 class ShotClock {
 public:
   explicit ShotClock(Tracer& tracer);
@@ -150,6 +158,10 @@ public:
   // Signals are queued rather than played directly so the sound layer, the
   // trace and any future remote unit all consume the same sequence.
   bool takeSignal(SignalCode& signal);
+  // One-shot latch for the project break warning: true once per break, when
+  // two minutes remain. The caller plays the continuous tone; this only
+  // decides that it is time.
+  bool takeBreakWarning();
 
 private:
   void enterPhase(uint32_t now, Phase phase, uint32_t durationMs);
@@ -171,6 +183,8 @@ private:
   bool lastWaveOfRound() const;
   bool lastEndOfRound() const;
   void refreshRoundState();
+  void updateBreakWarning(uint32_t now, uint32_t beforeMs);
+  void clearBreakWarning();
   void armRoundBreak(uint32_t now);
   void clearRoundBreak();
   void consumeBreakTime(uint32_t elapsed);
@@ -191,6 +205,8 @@ private:
   uint32_t pendingShootingMs_;
   uint32_t breakRemainingMs_;
   bool breakArmed_;
+  bool breakWarningDone_;
+  bool tonePending_;
   bool lastWaveFinished_;
   bool technicalControl_;
   bool technicalControlResolved_;

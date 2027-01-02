@@ -18,7 +18,7 @@ namespace Core {
 // 4: shooting waves, qualification progress, and round-end Technical Control.
 // Break remaining and Technical Control are extra JSON/live fields; UART
 // STATE records stay compatible with logcheck.
-constexpr uint16_t SCHEMA_VERSION = 4;
+constexpr uint16_t SCHEMA_VERSION = 5;
 
 // Where the shooting sequence currently is. Phase 0 only ever reports Idle,
 // Shooting and Finished; the remaining values are the World Archery sequence
@@ -112,6 +112,9 @@ struct StateSnapshot {
   // negative and is hidden until Technical Control has finished.
   uint32_t breakRemainingMs = 0;
   bool breakCountdownVisible = false;
+  // The two-minute break warning is active: the clock shows the remaining
+  // break time in red. A project decision, not a rulebook state.
+  bool breakWarning = false;
   bool lastWaveOfRound = false;
   bool technicalControl = false;
   uint8_t technicalControlArrows = 0;
@@ -142,7 +145,8 @@ struct StateSnapshot {
            sideRemainingMs[1] == other.sideRemainingMs[1] && detail == other.detail && details == other.details &&
            waves == other.waves && shootOff == other.shootOff &&
            breakRemainingMs == other.breakRemainingMs &&
-           breakCountdownVisible == other.breakCountdownVisible && lastWaveOfRound == other.lastWaveOfRound &&
+           breakCountdownVisible == other.breakCountdownVisible && breakWarning == other.breakWarning &&
+           lastWaveOfRound == other.lastWaveOfRound &&
            technicalControl == other.technicalControl &&
            technicalControlArrows == other.technicalControlArrows &&
            technicalControlDone == other.technicalControlDone && makeupActive == other.makeupActive &&

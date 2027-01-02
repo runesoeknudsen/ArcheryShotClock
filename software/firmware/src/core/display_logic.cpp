@@ -482,6 +482,7 @@ void fillFromSnapshot(RenderRequest& request, const Core::StateSnapshot& state) 
   if (request.lineCount > 0) request.lines[0] = state.display;
   request.light = state.light;
   request.phase = state.phase;
+  request.breakWarning = state.breakWarning;
   request.remainingMs = state.remainingMs;
   request.endNumber = state.endNumber;
   request.arrowsShot = state.arrowsShot;
@@ -540,7 +541,11 @@ RenderResult renderWired32x16(const RenderRequest& request, uint32_t* pixels) {
   setElement(ELEMENT_TIME);
 
   RenderResult result;
-  const uint32_t colour = colourFor(request.light);
+  uint32_t colour = colourFor(request.light);
+  // The two-minute break warning paints the countdown in the alarm red while
+  // the corner lamp keeps the break's idle colour: the red digits are the
+  // warning, not a change of the field light state.
+  if (request.breakWarning && request.phase == Core::Phase::Break) colour = COLOUR_RED;
   const Core::DisplayContent content =
       contentAvailable(request.content) ? request.content : Core::DisplayContent::Clock;
 

@@ -167,6 +167,57 @@ test.describe('bench: the browser runs the real core', () => {
     expect(finalState.finished).toBe(true);
   });
 
+  test('a two-minute break warns at its start with the tone and red panel', async ({ page }) => {
+    const result = await page.evaluate(async () => {
+      return window.__bench.run({
+        session: {
+          mode: 'IND_NONALT',
+          eventClass: 'ANNOUNCED',
+          arrowsPerEnd: 3,
+          autoScoring: true,
+          waves: 1,
+          breakEnabled: true,
+          breakAfterEnds: 1,
+          breakMinutes: 2
+        },
+        beepMs: 250,
+        gapMs: 200,
+        virtual: true,
+        runMs: 222000,
+        at: [
+          { atMs: 200, action: 'start' },
+          { atMs: 101000, action: 'next_end' }
+        ]
+      });
+    });
+
+    const records = parseLog(result.log);
+
+    // The warning is a project signal, not an Article 11.3 beep count: the
+    // RULE record says so, and the tone appears as SOUND edges, never as a
+    // SIGNAL code.
+    const warning = records.find(record => record.r === 'RULE' && record.what === 'break_warning');
+    expect(warning.reason).toBe('two minutes remaining');
+    expect(records.some(record => record.r === 'SIGNAL' && record.code === 'BREAK_WARNING')).toBe(false);
+
+    // The tone is the only one-of-one sound after the break starts: one
+    // rising edge, one falling edge, three seconds apart (virtual clock, so
+    // exact). A two-minute break starts already on the warning line, so the
+    // tone sounds within the first loop step of the break.
+    const breakEntry = records.find(record => record.r === 'RULE' && record.what === 'break');
+    const toneRise = records.find(record => record.r === 'SOUND' && record.on && record.of === 1 && record.t > breakEntry.t);
+    const toneFall = records.find(record => record.r === 'SOUND' && !record.on && record.t > toneRise.t);
+    expect(toneFall.t - toneRise.t).toBe(3000);
+    expect(toneRise.t - breakEntry.t).toBeLessThanOrEqual(100);
+
+    // When the break has run out the warning is cleared and the next end is
+    // ready, counted.
+    const finalState = await page.evaluate(() => window.__demoEngine.rawState());
+    expect(finalState.phase).toBe('IDLE');
+    expect(finalState.breakWarning).toBe(false);
+    expect(finalState.end).toBe(2);
+  });
+
   test('a manual end still waits for the line to be clear', async ({ page }) => {
     const result = await page.evaluate(async () => {
       return window.__bench.run({

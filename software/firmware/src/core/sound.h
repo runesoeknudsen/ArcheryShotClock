@@ -44,6 +44,10 @@ public:
   void playSignal(SignalCode code, uint32_t now);
   // Plays an explicit number of beeps.
   void play(uint8_t beeps, uint32_t now);
+  // Plays one continuous tone, for project signals that are deliberately not
+  // beep counts - the break warning. Recorded through the same SOUND edges so
+  // a capture can still replay it, but never as an Article 11.3 SIGNAL.
+  void playTone(uint32_t toneMs, uint32_t now);
 
   void update(uint32_t now);
   void stop();
@@ -61,11 +65,13 @@ private:
   uint16_t gapMs_;
   uint32_t stepStartedAt_;
   uint32_t lastNowMs_;
+  uint16_t savedBeepMs_;
   uint8_t totalBeeps_;
   uint8_t remainingBeeps_;
   bool enabled_;
   bool playing_;
   bool active_;
+  bool tone_;
 };
 
 }  // namespace Core

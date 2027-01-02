@@ -55,11 +55,13 @@ A record that would exceed `TRACE_LINE_MAX` is closed properly and marked
 Emitted once at startup so a capture is self-describing.
 
 ```json
-{"t":31,"seq":1,"r":"BOOT","fw":"esp-archery-timer 0.1.0","schema":4,"level":1}
+{"t":31,"seq":1,"r":"BOOT","fw":"esp-archery-timer 0.1.0","schema":5,"level":1}
 ```
 
-`schema` is `Core::SCHEMA_VERSION`, currently **4**. Readers refuse to
-interpret a version they do not know rather than guessing. Version 4 added the
+`schema` is `Core::SCHEMA_VERSION`, currently **5**. Readers refuse to
+interpret a version they do not know rather than guessing. Version 5 added the
+`breakWarning` state field and the break-warning records described under
+`RULE`. Version 4 added the
 sound pattern fields on `SIGNAL` records and the `SOUND` record for each sound
 edge (see below).
 
@@ -156,6 +158,16 @@ is what makes the log verifiable instead of merely informative: `logcheck.py`
 recomputes the decision from the same inputs and disagrees when the firmware got
 it wrong. A `RULE` record that only reported its outcome could not be checked by
 anything except the code that produced it.
+
+Project decisions that are not rulebook steps are recorded here too, marked by
+`art:"session"`. The break warning is one: when a round break crosses its
+two-minute line (entry included for a break of exactly two minutes), the clock
+writes `RULE art=session what=break_warning reason="two minutes remaining"` with
+the remaining time and the tone length, and the sound layer plays one
+continuous three-second tone that appears only as `SOUND` edges — never as a
+`SIGNAL`, so the Article 11.3 vocabulary in a capture stays exactly the
+rulebook's. A break that starts shorter than two minutes warns never; the
+warning is cleared when the break ends and re-armed for the next one.
 
 ### `RENDER`
 What the panel was told to show, emitted only when the frame changes.

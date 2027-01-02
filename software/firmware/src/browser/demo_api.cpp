@@ -256,6 +256,7 @@ void sync(uint32_t now) {
   H().clock.setMatchTotals(H().match.state().runningTotal, H().match.state().setPoints);
   Core::SignalCode signal = Core::SignalCode::None;
   while (H().clock.takeSignal(signal)) H().sound.playSignal(signal, now);
+  if (H().clock.takeBreakWarning()) H().sound.playTone(Core::BREAK_WARNING_TONE_MS, now);
   H().sound.update(now);
   if (H().toneUntil && now >= H().toneUntil) {
     H().toneUntil = 0;

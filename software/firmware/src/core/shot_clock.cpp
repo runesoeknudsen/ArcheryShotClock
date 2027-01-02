@@ -8,6 +8,8 @@ ShotClock::ShotClock(Tracer& tracer)
       pendingShootingMs_(0),
       breakRemainingMs_(0),
       breakArmed_(false),
+      breakWarningDone_(false),
+      tonePending_(false),
       lastWaveFinished_(false),
       technicalControl_(false),
       technicalControlResolved_(false),
@@ -660,6 +662,12 @@ void ShotClock::extendTime(uint32_t now, int32_t extraMs) {
   } else {
     state_.remainingMs += static_cast<uint32_t>(extraMs);
     state_.periodMs += static_cast<uint32_t>(extraMs);
+    // Time added past the warning point re-arms it: the field gets its
+    // two-minute call again rather than the break ending unannounced.
+    if (state_.phase == Phase::Break && state_.remainingMs > BREAK_WARNING_REMAINING_MS) {
+      breakWarningDone_ = false;
+      state_.breakWarning = false;
+    }
   }
   const TraceField fields[] = {
       {"before_ms", static_cast<int32_t>(before)},
@@ -739,8 +747,10 @@ void ShotClock::update(uint32_t now) {
       return;
     }
     lastTick_ = now;
+    const uint32_t before = state_.remainingMs;
     state_.remainingMs = elapsed >= state_.remainingMs ? 0 : state_.remainingMs - elapsed;
     breakRemainingMs_ = state_.remainingMs;
+    updateBreakWarning(now, before);
     refreshRoundState();
     if (state_.remainingMs == 0) leaveBreak(now, false);
     return;
@@ -807,6 +817,41 @@ bool ShotClock::lastEndOfRound() const {
 
 bool ShotClock::lastWaveOfRound() const { return lastWaveFinished_ && lastEndOfRound(); }
 
+// The two-minute warning is a project decision, not a rulebook step: the tone
+// is continuous rather than a beep count, so it is recorded as a RULE record
+// and a run of SOUND edges, never as an Article 11.3 SIGNAL. It fires once per
+// break, on the crossing of the two-minute line, and any path out of the break
+// clears it. A break that starts already shorter than the threshold never
+// warns: a "two minutes remaining" call at any other moment would mislead.
+void ShotClock::updateBreakWarning(uint32_t now, uint32_t beforeMs) {
+  if (breakWarningDone_ || !breakArmed_) return;
+  // Fire on the crossing of the two-minute line, entry included: a break that
+  // starts at or above two minutes calls exactly when two minutes remain (at
+  // entry when it is two), and a shorter break never claims two minutes.
+  if (beforeMs < BREAK_WARNING_REMAINING_MS || state_.remainingMs > BREAK_WARNING_REMAINING_MS) return;
+
+  breakWarningDone_ = true;
+  tonePending_ = true;
+  state_.breakWarning = true;
+  const TraceField fields[] = {
+      {"remaining_ms", static_cast<int32_t>(state_.remainingMs)},
+      {"tone_ms", static_cast<int32_t>(BREAK_WARNING_TONE_MS)},
+  };
+  tracer_.rule(now, "session", "break_warning", fields, 2, "two minutes remaining");
+}
+
+bool ShotClock::takeBreakWarning() {
+  if (!tonePending_) return false;
+  tonePending_ = false;
+  return true;
+}
+
+void ShotClock::clearBreakWarning() {
+  breakWarningDone_ = false;
+  tonePending_ = false;
+  state_.breakWarning = false;
+}
+
 void ShotClock::refreshRoundState() {
   state_.lastWaveOfRound = lastWaveOfRound();
   state_.breakRemainingMs = breakRemainingMs_;
@@ -821,6 +866,7 @@ void ShotClock::refreshRoundState() {
 void ShotClock::armRoundBreak(uint32_t now) {
   if (breakArmed_ || !config_.breakEnabled || config_.breakAfterEnds == 0) return;
   breakArmed_ = true;
+  clearBreakWarning();
   breakRemainingMs_ = config_.breakMs;
   const TraceField fields[] = {
       {"after_end", state_.endNumber},
@@ -834,6 +880,7 @@ void ShotClock::armRoundBreak(uint32_t now) {
 void ShotClock::clearRoundBreak() {
   breakArmed_ = false;
   breakRemainingMs_ = 0;
+  clearBreakWarning();
   state_.breakRemainingMs = 0;
   state_.breakCountdownVisible = false;
 }

@@ -54,8 +54,7 @@ struct Harness {
 
   bool logContains(const char* needle) const { return sink.contains(needle); }
 
-  void configure(Core::Mode mode, Rules::EventClass eventClass, uint8_t arrows) {
-    Core::SessionConfig config;
+  void configure(Core::Mode mode, Rules::EventClass eventClass, uint8_t arrows) {    Core::SessionConfig config;
     config.mode = mode;
     config.eventClass = eventClass;
     config.arrowsPerEnd = arrows;
@@ -66,6 +65,10 @@ struct Harness {
 };
 
 }  // namespace
+
+// Defined further down; the break-warning tests restart an end to reach a
+// break without depending on file order.
+void finishOneDetailEnd(Harness& harness);
 
 void test_art_11_2_1_1_announced_events_allow_30_s_per_arrow() {
   TEST_ASSERT_EQUAL_UINT32(
@@ -407,6 +410,144 @@ void test_reset_session_restarts_with_the_same_settings() {
   TEST_ASSERT_TRUE(harness.clock.config().breakEnabled);
   TEST_ASSERT_EQUAL_UINT8(2, harness.clock.config().breakAfterEnds);
   TEST_ASSERT_EQUAL_UINT32(45000, harness.clock.config().breakMs);
+}
+
+// The two-minute break warning is a project signal, not an Article 11.3 beep
+// count: it fires once per break as the remaining time crosses two minutes,
+// shows the countdown in red until the break ends, and is recorded as a RULE
+// record so logcheck keeps its signal vocabulary pure.
+void test_a_break_warns_two_minutes_before_it_ends() {
+  Harness harness;
+  Core::SessionConfig config;
+  config.mode = Core::Mode::IndividualNonAlternating;
+  config.eventClass = Rules::EventClass::Announced;
+  config.arrowsPerEnd = 3;
+  config.abcdRotation = false;
+  config.breakEnabled = true;
+  config.breakAfterEnds = 1;
+  config.breakMs = 5 * 60 * 1000;
+  harness.clock.configure(harness.now, config);
+
+  finishOneDetailEnd(harness);
+  harness.clock.skipTechnicalControl(harness.now);
+  harness.clock.lineClear(harness.now);
+  harness.clock.nextEnd(harness.now);
+  TEST_ASSERT_EQUAL(Core::Phase::Break, harness.clock.snapshot().phase);
+  TEST_ASSERT_FALSE(harness.clock.snapshot().breakWarning);
+  TEST_ASSERT_FALSE(harness.clock.takeBreakWarning());
+
+  // Two seconds before the threshold nothing has fired yet: a five minute
+  // break crosses the two-minute line after three minutes.
+  harness.advanceSeconds(2 * 60 + 58);
+  TEST_ASSERT_FALSE(harness.clock.snapshot().breakWarning);
+
+  // Crossing the two-minute line arms the one-shot and paints the clock red.
+  harness.advanceSeconds(2);
+  TEST_ASSERT_TRUE(harness.clock.snapshot().breakWarning);
+  TEST_ASSERT_TRUE(harness.clock.takeBreakWarning());
+  TEST_ASSERT_FALSE(harness.clock.takeBreakWarning());
+  TEST_ASSERT_TRUE(harness.logContains("\"what\":\"break_warning\""));
+  TEST_ASSERT_FALSE(harness.logContains("\"code\":\"BREAK_WARNING\""));
+
+  // The red countdown lasts until the break ends, and clears with it.
+  harness.advanceSeconds(30);
+  TEST_ASSERT_TRUE(harness.clock.snapshot().breakWarning);
+  harness.advanceSeconds(2 * 60 - 30 + 1);
+  TEST_ASSERT_EQUAL(Core::Phase::Idle, harness.clock.snapshot().phase);
+  TEST_ASSERT_FALSE(harness.clock.snapshot().breakWarning);
+
+  // The next break warns again: the one-shot re-arms with each break.
+  harness.clock.start(harness.now);
+  harness.advanceSeconds(12);
+  harness.clock.stop(harness.now);
+  harness.clock.skipTechnicalControl(harness.now);
+  harness.clock.lineClear(harness.now);
+  harness.clock.nextEnd(harness.now);
+  TEST_ASSERT_EQUAL(Core::Phase::Break, harness.clock.snapshot().phase);
+  harness.advanceSeconds(3 * 60 + 1);
+  TEST_ASSERT_TRUE(harness.clock.snapshot().breakWarning);
+  TEST_ASSERT_TRUE(harness.clock.takeBreakWarning());
+}
+
+// A break that starts already shorter than the two-minute threshold never
+// warns: a "two minutes remaining" call at any other moment would mislead the
+// field, and the issue's open question is answered by silence.
+void test_a_break_shorter_than_the_threshold_never_warns() {
+  Harness harness;
+  Core::SessionConfig config;
+  config.mode = Core::Mode::IndividualNonAlternating;
+  config.eventClass = Rules::EventClass::Announced;
+  config.arrowsPerEnd = 3;
+  config.abcdRotation = false;
+  config.breakEnabled = true;
+  config.breakAfterEnds = 1;
+  config.breakMs = 90 * 1000;
+  harness.clock.configure(harness.now, config);
+
+  finishOneDetailEnd(harness);
+  harness.clock.skipTechnicalControl(harness.now);
+  harness.clock.lineClear(harness.now);
+  harness.clock.nextEnd(harness.now);
+  TEST_ASSERT_EQUAL(Core::Phase::Break, harness.clock.snapshot().phase);
+
+  harness.advanceSeconds(89);
+  TEST_ASSERT_FALSE(harness.clock.snapshot().breakWarning);
+  TEST_ASSERT_FALSE(harness.clock.takeBreakWarning());
+  TEST_ASSERT_FALSE(harness.logContains("\"what\":\"break_warning\""));
+}
+
+// A break of exactly two minutes calls the warning at its start: two minutes
+// is what remains, which is the message the field is waiting for.
+void test_a_break_of_exactly_two_minutes_warns_at_its_start() {
+  Harness harness;
+  Core::SessionConfig config;
+  config.mode = Core::Mode::IndividualNonAlternating;
+  config.eventClass = Rules::EventClass::Announced;
+  config.arrowsPerEnd = 3;
+  config.abcdRotation = false;
+  config.breakEnabled = true;
+  config.breakAfterEnds = 1;
+  config.breakMs = 2 * 60 * 1000;
+  harness.clock.configure(harness.now, config);
+
+  finishOneDetailEnd(harness);
+  harness.clock.skipTechnicalControl(harness.now);
+  harness.clock.lineClear(harness.now);
+  harness.clock.nextEnd(harness.now);
+  TEST_ASSERT_EQUAL(Core::Phase::Break, harness.clock.snapshot().phase);
+
+  harness.advanceSeconds(2);
+  TEST_ASSERT_TRUE(harness.clock.snapshot().breakWarning);
+  TEST_ASSERT_TRUE(harness.clock.takeBreakWarning());
+}
+
+// Time added to a break that has already warned pushes the countdown back
+// past the threshold and re-arms the warning, so the field is called again.
+void test_extending_a_warned_break_rearms_the_warning() {
+  Harness harness;
+  Core::SessionConfig config;
+  config.mode = Core::Mode::IndividualNonAlternating;
+  config.eventClass = Rules::EventClass::Announced;
+  config.arrowsPerEnd = 3;
+  config.abcdRotation = false;
+  config.breakEnabled = true;
+  config.breakAfterEnds = 1;
+  config.breakMs = 5 * 60 * 1000;
+  harness.clock.configure(harness.now, config);
+
+  finishOneDetailEnd(harness);
+  harness.clock.skipTechnicalControl(harness.now);
+  harness.clock.lineClear(harness.now);
+  harness.clock.nextEnd(harness.now);
+  harness.advanceSeconds(3 * 60 + 1);
+  TEST_ASSERT_TRUE(harness.clock.snapshot().breakWarning);
+  TEST_ASSERT_TRUE(harness.clock.takeBreakWarning());
+
+  harness.clock.extendTime(harness.now, 120 * 1000);
+  TEST_ASSERT_FALSE(harness.clock.snapshot().breakWarning);
+  harness.advanceSeconds(2 * 60);
+  TEST_ASSERT_TRUE(harness.clock.snapshot().breakWarning);
+  TEST_ASSERT_TRUE(harness.clock.takeBreakWarning());
 }
 
 void test_a_break_follows_scoring_after_the_configured_number_of_ends() {
@@ -1458,6 +1599,10 @@ int main() {
   RUN_TEST(test_art_10_1_next_end_advances_and_clears_the_arrow_count);
   RUN_TEST(test_reset_session_returns_to_end_one_ready);
   RUN_TEST(test_reset_session_restarts_with_the_same_settings);
+  RUN_TEST(test_a_break_warns_two_minutes_before_it_ends);
+  RUN_TEST(test_a_break_shorter_than_the_threshold_never_warns);
+  RUN_TEST(test_a_break_of_exactly_two_minutes_warns_at_its_start);
+  RUN_TEST(test_extending_a_warned_break_rearms_the_warning);
   RUN_TEST(test_a_break_follows_scoring_after_the_configured_number_of_ends);
   RUN_TEST(test_next_end_from_finished_does_not_skip_into_the_break);
   RUN_TEST(test_start_during_a_break_begins_the_next_end);

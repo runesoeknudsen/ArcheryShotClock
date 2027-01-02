@@ -35,6 +35,7 @@ uint16_t renderStateJson(const StateView& view, char* buffer, uint16_t size) {
     json.boolean("shootOff", state.shootOff);
     json.unsigned32("breakRemainingMs", state.breakRemainingMs);
     json.boolean("breakCountdownVisible", state.breakCountdownVisible);
+    json.boolean("breakWarning", state.breakWarning);
     json.boolean("lastWaveOfRound", state.lastWaveOfRound);
     json.boolean("technicalControl", state.technicalControl);
     json.unsigned32("technicalControlArrows", state.technicalControlArrows);
