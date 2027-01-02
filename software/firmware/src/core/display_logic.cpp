@@ -63,6 +63,63 @@ bool endLabelPhase(Core::Phase phase) {
   return phase == Core::Phase::Finished || phase == Core::Phase::Scoring;
 }
 
+// Defined further down; the between-ends screen draws with the same helpers
+// the clock uses, and file order should not decide what it may call.
+const char* pairLetters(uint8_t detail);
+void drawDigitAt(uint8_t value, uint8_t left, uint8_t top, uint32_t colour, uint32_t* pixels, bool wide);
+void drawWideLetter(char letter, uint8_t left, uint8_t top, uint32_t colour, uint32_t* pixels);
+void drawNarrowLetter(char letter, uint8_t left, uint8_t top, uint32_t colour, uint32_t* pixels);
+void writeBetweenEndsText(RenderResult& result, uint16_t nextEnd, const RenderRequest& request, uint8_t details);
+
+char singleLetter(uint8_t detail) {
+  switch (detail) {
+    case 2: return 'B';
+    case 3: return 'C';
+    default: return 'A';
+  }
+}
+
+void drawBetweenEnds(const RenderRequest& request, uint32_t colour, uint32_t* pixels, RenderResult& result) {
+  const uint8_t details = request.details > 4 ? 4 : request.details;
+  const uint16_t nextEnd = request.endNumber >= 99 ? 99 : static_cast<uint16_t>(request.endNumber + 1);
+
+  setElement(ELEMENT_LABEL);
+  drawDigitAt(static_cast<uint8_t>(nextEnd / 10), 10, 0, colour, pixels, true);
+  drawDigitAt(static_cast<uint8_t>(nextEnd % 10), 17, 0, colour, pixels, true);
+
+  setElement(ELEMENT_TIME);
+  const uint8_t top = static_cast<uint8_t>(SmallFont::WIDE_HEIGHT + ELEMENT_GAP);
+  const bool singles = request.waves == 3;
+  // Three details in a pair format would not fit the tile in wide letters, so
+  // beyond two pairs the letters drop to the narrow font.
+  const bool wide = singles || details <= 2;
+  const uint8_t letterWidth = wide ? SmallFont::WIDE_WIDTH : SmallFont::NARROW_WIDTH;
+  const uint8_t groupWidth = static_cast<uint8_t>(singles ? letterWidth : letterWidth * 2 + LETTER_GAP);
+  const uint8_t groupGap = wide ? 3 : 2;
+  const uint16_t total = static_cast<uint16_t>(details * groupWidth + (details - 1) * groupGap);
+  uint8_t left = static_cast<uint8_t>(total < 32 ? (32 - total) / 2 : 0);
+
+  for (uint8_t step = 0; step < details; step++) {
+    const uint8_t detail = static_cast<uint8_t>(((nextEnd - 1 + step) % details) + 1);
+    if (singles) {
+      drawWideLetter(singleLetter(detail), left, top, colour, pixels);
+    } else {
+      const char* pair = pairLetters(detail);
+      const uint8_t inner = wide ? SmallFont::WIDE_WIDTH : SmallFont::NARROW_WIDTH;
+      if (wide) {
+        drawWideLetter(pair[0], left, top, colour, pixels);
+        drawWideLetter(pair[1], static_cast<uint8_t>(left + inner + LETTER_GAP), top, colour, pixels);
+      } else {
+        drawNarrowLetter(pair[0], left, top, colour, pixels);
+        drawNarrowLetter(pair[1], static_cast<uint8_t>(left + inner + LETTER_GAP), top, colour, pixels);
+      }
+    }
+    left = static_cast<uint8_t>(left + groupWidth + groupGap);
+  }
+
+  writeBetweenEndsText(result, nextEnd, request, details);
+}
+
 void drawDigitAt(uint8_t value, uint8_t left, uint8_t top, uint32_t colour, uint32_t* pixels,
                  bool compact = false) {
   if (value > 9) return;
@@ -338,8 +395,57 @@ void prefixBreakText(RenderResult& result) {
   result.text[out] = '\0';
 }
 
+// The between-ends screen answers the two questions the field actually asks
+// while the arrows are being scored: which end is next, and who shoots first.
+// The END and SCORE words carried nothing the clock had not already shown, so
+// on a panel that shows groups they give way to the upcoming order. The
+// rotation mirrors the shooting order: the first group of end N is
+// ((N - 1) % details) + 1, exactly as the clock runs it.
+const char* pairLetters(uint8_t detail) {
+  switch (detail) {
+    case 2: return "CD";
+    case 3: return "EF";
+    case 4: return "GH";
+    default: return "AB";
+  }
+}
+
+
+void writeBetweenEndsText(RenderResult& result, uint16_t nextEnd, const RenderRequest& request, uint8_t details) {
+  uint8_t out = 0;
+  const char* label = "Next ";
+  while (label[out] != '\0') {
+    result.text[out] = label[out];
+    out++;
+  }
+  const uint16_t shown = nextEnd > 99 ? 99 : nextEnd;
+  if (shown >= 10) result.text[out++] = static_cast<char>('0' + shown / 10);
+  result.text[out++] = static_cast<char>('0' + shown % 10);
+  result.text[out++] = ' ';
+  for (uint8_t step = 0; step < details; step++) {
+    if (step > 0) result.text[out++] = ' ';
+    const uint8_t detail = static_cast<uint8_t>(((shown - 1 + step) % details) + 1);
+    if (request.waves == 3) {
+      result.text[out++] = singleLetter(detail);
+    } else {
+      const char* pair = pairLetters(detail);
+      result.text[out++] = pair[0];
+      result.text[out++] = pair[1];
+    }
+  }
+  result.text[out] = '\0';
+}
+
+
 void drawEndLabel(const RenderRequest& request, uint32_t colour, uint32_t* pixels,
                   RenderResult& result) {
+  // Between ends the field asks two questions: which end is next, and who
+  // shoots first. When the panel carries group letters the redundant
+  // END/SCORE word gives way to the next end number and the upcoming order.
+  if (request.showAbcd && request.details > 1) {
+    drawBetweenEnds(request, colour, pixels, result);
+    return;
+  }
   const bool scoring = request.phase == Core::Phase::Scoring;
   setElement(ELEMENT_LABEL);
   drawWideWord(scoring ? "SCORE" : "END", 0, colour, pixels);

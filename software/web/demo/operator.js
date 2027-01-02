@@ -563,7 +563,12 @@
       });
     }
     if (state.showEndLabels !== false) {
-      lines.push({ label: 'When an end stops', value: 'End N, then Scoring N' });
+      lines.push({
+        label: 'When an end stops',
+        value: usesAbcd(state)
+          ? 'End ' + (state.end || 1) + ' and Scoring ' + (state.end || 1) + ', then the next end and who shoots first'
+          : 'End N, then Scoring N'
+      });
     }
     if (state.breakEnabled !== false && (state.breakAfterEnds || 0) > 0) {
       lines.push({

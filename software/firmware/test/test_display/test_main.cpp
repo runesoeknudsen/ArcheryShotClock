@@ -356,6 +356,80 @@ void test_finished_and_scoring_show_the_end_that_just_ran() {
   TEST_ASSERT_EQUAL_STRING("0", DisplayLogic::renderFrame(request, frame).text);
 }
 
+// Between ends the panel answers the two questions the field asks: which end
+// comes next and who shoots first. The old END/SCORE word screen is replaced
+// on panels that carry groups.
+void test_between_ends_shows_the_next_end_and_its_shooting_order() {
+  DisplayLogic::RenderRequest request;
+  request.content = Core::DisplayContent::Clock;
+  request.light = Core::Light::Red;
+  request.clockSeconds = true;
+  request.remainingMs = 0;
+  request.showEndLabels = true;
+  request.showAbcd = true;
+
+  // Two groups: end 1 ran AB then CD, so end 2 starts with CD. Finishing and
+  // scoring both look forward to the same next end.
+  request.details = 2;
+  request.waves = 2;
+  request.endNumber = 1;
+  request.phase = Core::Phase::Finished;
+  TEST_ASSERT_EQUAL_STRING("Next 2 CD AB", DisplayLogic::renderFrame(request, frame).text);
+  request.phase = Core::Phase::Scoring;
+  TEST_ASSERT_EQUAL_STRING("Next 2 CD AB", DisplayLogic::renderFrame(request, frame).text);
+
+  // The rotation follows the end number: end 2 ran CD first, so end 3 starts
+  // with AB again.
+  request.endNumber = 2;
+  TEST_ASSERT_EQUAL_STRING("Next 3 AB CD", DisplayLogic::renderFrame(request, frame).text);
+
+  // Three waves rotate three single letters; the first group of end N is
+  // ((N - 1) % details) + 1, so end 3 starts with C and end 4 with A.
+  request.details = 3;
+  request.waves = 3;
+  request.endNumber = 2;
+  TEST_ASSERT_EQUAL_STRING("Next 3 C A B", DisplayLogic::renderFrame(request, frame).text);
+  request.endNumber = 3;
+  TEST_ASSERT_EQUAL_STRING("Next 4 A B C", DisplayLogic::renderFrame(request, frame).text);
+
+  // A single group has no rotation to show and keeps the old screen.
+  request.details = 1;
+  request.waves = 1;
+  request.phase = Core::Phase::Finished;
+  TEST_ASSERT_EQUAL_STRING("End 3", DisplayLogic::renderFrame(request, frame).text);
+
+  // Panels with the group letters switched off keep it too.
+  request.details = 2;
+  request.waves = 2;
+  request.showAbcd = false;
+  TEST_ASSERT_EQUAL_STRING("End 3", DisplayLogic::renderFrame(request, frame).text);
+}
+
+// The next-end digits draw where the label word did, in the same colour, so
+// the screen stays readable at distance and the frame stays one colour story.
+void test_between_ends_digits_draw_in_the_alarm_colour_at_the_label_row() {
+  DisplayLogic::RenderRequest request;
+  request.content = Core::DisplayContent::Clock;
+  request.light = Core::Light::Red;
+  request.clockSeconds = true;
+  request.remainingMs = 0;
+  request.endNumber = 3;
+  request.showEndLabels = true;
+  request.showAbcd = true;
+  request.details = 2;
+  request.waves = 2;
+  request.phase = Core::Phase::Scoring;
+
+  DisplayLogic::RenderResult result = DisplayLogic::renderFrame(request, frame);
+  // The label row is the wide-font top; the end number sits there now. The
+  // zero glyph lights its second and third columns, the four lights the last
+  // two, so probe inside each glyph.
+  TEST_ASSERT_EQUAL_HEX32(DisplayLogic::COLOUR_RED, frame[DisplayLogic::ledIndex(12, 0)]);
+  TEST_ASSERT_EQUAL_HEX32(DisplayLogic::COLOUR_RED, frame[DisplayLogic::ledIndex(20, 0)]);
+  // And the letters below are lit: the shooting order is on the panel.
+  TEST_ASSERT_GREATER_THAN_UINT16(40, result.litPixels);
+}
+
 void test_frame_clears_pixels_not_used_by_digits() {
   renderClock(0, Core::Light::Red);
 
@@ -437,6 +511,8 @@ int main() {
   RUN_TEST(test_abcd_letters_can_follow_the_timer_or_use_a_fixed_colour);
   RUN_TEST(test_css_colour_round_trips);
   RUN_TEST(test_finished_and_scoring_show_the_end_that_just_ran);
+  RUN_TEST(test_between_ends_shows_the_next_end_and_its_shooting_order);
+  RUN_TEST(test_between_ends_digits_draw_in_the_alarm_colour_at_the_label_row);
   RUN_TEST(test_clock_rounds_up_so_zero_means_time_is_over);
   RUN_TEST(test_selected_content_changes_what_is_drawn);
   RUN_TEST(test_blank_content_lights_nothing);
