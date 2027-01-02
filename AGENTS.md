@@ -38,6 +38,12 @@ Additional rules:
   copy with `sh software/tools/sync_pages.sh` so `docs/` never goes stale.
 - Browser tests need Playwright chromium: `npx playwright install chromium`
   after a fresh `npm install`.
+- Read the test summary before trusting it: the suites cover different files
+  (`timer`, `demo`, `bench`), so "N passed" only counts what ran. Confirm the
+  suites touching your change actually ran, and that no stale server from an
+  earlier session was reused (Playwright reuses one on port 4173 when not on
+  CI; kill it or run `npx playwright test --no-web-server` style checks
+  against a fresh server).
 - Flashing to real hardware stays with the user. Validate everything else
   through the native tests, the browser demo, and trace captures.
 

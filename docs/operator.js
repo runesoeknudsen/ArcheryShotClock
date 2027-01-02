@@ -63,6 +63,9 @@
 
   function timerColourCss(state) {
     if (!state) return '#ffffc8';
+    // The break warning paints the countdown red on the page exactly as the
+    // panel does, while the lamps keep the break's idle state.
+    if (state.phase === 'BREAK' && state.breakWarning) return '#ff1808';
     if (state.light === 'RED') return '#ff1808';
     if (state.light === 'GREEN') return '#00c81e';
     if (state.light === 'YELLOW') return '#ffb400';
@@ -563,7 +566,12 @@
       });
     }
     if (state.showEndLabels !== false) {
-      lines.push({ label: 'When an end stops', value: 'End N, then Scoring N' });
+      lines.push({
+        label: 'When an end stops',
+        value: usesAbcd(state)
+          ? 'End ' + (state.end || 1) + ' and Scoring ' + (state.end || 1) + ', then the next end and who shoots first'
+          : 'End N, then Scoring N'
+      });
     }
     if (state.breakEnabled !== false && (state.breakAfterEnds || 0) > 0) {
       lines.push({

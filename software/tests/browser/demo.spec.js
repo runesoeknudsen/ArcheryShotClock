@@ -108,7 +108,8 @@ test('shows End on the clock when the line is stopped', async ({ page }) => {
   await page.getByRole('button', { name: 'Stop occupy' }).click();
   await expect(page.locator('#phase')).toHaveText('FINISHED');
   await expect(page.locator('#clock')).toHaveText('End 1');
-  await expect(page.locator('#panelText')).toHaveText('End 1');
+  // The panel answers forward: the next end and who shoots first.
+  await expect(page.locator('#panelText')).toHaveText('Next 2 CD AB');
 });
 
 test('hides live arrow counting until a hold', async ({ page }) => {

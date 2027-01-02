@@ -551,13 +551,7 @@
       const face = $('clockFace');
       const group = Operator.groupOnClock(state);
       $('clock').textContent = Operator.clockFace(state, ms);
-      if (state.phase === 'BREAK' && state.breakWarning) {
-        // Two-minute warning: the countdown reads red on the page as it does
-        // on the panel, while the lamps keep the break's idle state.
-        $('clock').style.color = '#ff1808';
-      } else {
-        $('clock').style.color = Operator.timerColourCss(state);
-      }
+      $('clock').style.color = Operator.timerColourCss(state);
       $('clockGroup').hidden = !group;
       if (group) {
         const vertical = state.abcdVertical !== false;
@@ -695,7 +689,11 @@
       }
       applyMatch(state);
       if (document.activeElement !== $('brightness')) $('brightness').value = state.brightness;
-      $('brightnessValue').textContent = state.brightness;
+      const cap = state.brightnessCap != null ? state.brightnessCap : 0;
+      $('brightnessValue').textContent = cap && cap < state.brightness ? state.brightness + ' (capped to ' + cap + ')' : state.brightness;
+      $('brightnessValue').title = cap && cap < state.brightness
+        ? 'The power guard is limiting the panel after repeated power faults. The full setting returns after a clean boot.'
+        : '';
       if (document.activeElement !== $('beepMs')) $('beepMs').value = state.beepMs;
       if (document.activeElement !== $('gapMs')) $('gapMs').value = state.gapMs;
       if (document.activeElement !== $('volume')) $('volume').value = state.volume;
