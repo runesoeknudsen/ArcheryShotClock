@@ -161,6 +161,13 @@ void WebUi::handleControl() {
     clock_.lineClear(now);
   } else if (action == "next_end") {
     clock_.nextEnd(now);
+  } else if (action == "next_then_start") {
+    // One control, one timestamp: the end counter moves and the occupy phase
+    // begins in the same instant. Splitting it into two requests would show
+    // the full idle period on the panel for the length of a round trip, which
+    // reads on the field as a stray flash of the next end's time.
+    clock_.nextEnd(now);
+    clock_.start(now);
   } else if (action == "reset_end") {
     clock_.resetEnd(now);
   } else if (action == "reset_session") {

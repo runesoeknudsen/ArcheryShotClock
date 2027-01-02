@@ -39,6 +39,48 @@ void test_browser_host_refuses_an_unknown_control() {
   TEST_ASSERT_EQUAL_INT(1, demo_control("not-a-thing", 0));
 }
 
+// Restarting into the next end is one control at one timestamp: the panel
+// goes from scoring straight to the occupy phase and never shows the full
+// idle period in between, which would flash on the field display.
+void test_browser_host_reaches_the_next_occupy_in_one_control() {
+  demo_init(0);
+  TEST_ASSERT_EQUAL_INT(0, demo_session(
+      "{\"abcdRotation\":false,\"eventClass\":\"ANNOUNCED\",\"arrowsPerEnd\":3}"));
+  TEST_ASSERT_EQUAL_INT(0, demo_control("start", 0));
+  demo_tick(11000);
+  demo_control("stop", 0);
+  demo_control("line_clear", 0);
+  TEST_ASSERT_NOT_NULL(strstr(demo_state_json(), "\"phase\":\"SCORING\""));
+
+  TEST_ASSERT_EQUAL_INT(0, demo_control("next_then_start", 0));
+  const char* json = demo_state_json();
+  TEST_ASSERT_NOT_NULL(strstr(json, "\"phase\":\"OCCUPY\""));
+  TEST_ASSERT_NOT_NULL(strstr(json, "\"light\":\"RED\""));
+  TEST_ASSERT_NOT_NULL(strstr(json, "\"end\":2"));
+  TEST_ASSERT_NOT_NULL(strstr(json, "\"remainingMs\":10000"));
+}
+
+// The same single control also carries a start through a round break: the
+// break is consumed and the next end occupies the line, still in one step.
+void test_browser_host_starts_through_a_break_in_one_control() {
+  demo_init(0);
+  TEST_ASSERT_EQUAL_INT(0, demo_session(
+      "{\"abcdRotation\":false,\"eventClass\":\"ANNOUNCED\",\"arrowsPerEnd\":3,"
+      "\"breakEnabled\":true,\"breakAfterEnds\":1,\"breakMinutes\":5}"));
+  TEST_ASSERT_EQUAL_INT(0, demo_control("start", 0));
+  demo_tick(11000);
+  demo_control("stop", 0);
+  demo_control("skip_technical_control", 0);
+  demo_control("line_clear", 0);
+  demo_control("next_end", 0);
+  TEST_ASSERT_NOT_NULL(strstr(demo_state_json(), "\"phase\":\"BREAK\""));
+
+  TEST_ASSERT_EQUAL_INT(0, demo_control("next_then_start", 0));
+  const char* json = demo_state_json();
+  TEST_ASSERT_NOT_NULL(strstr(json, "\"phase\":\"OCCUPY\""));
+  TEST_ASSERT_NOT_NULL(strstr(json, "\"end\":2"));
+}
+
 void test_browser_host_defaults_to_abcd_rotation() {
   demo_init(0);
   TEST_ASSERT_NOT_NULL(strstr(demo_state_json(), "\"abcdRotation\":true"));
@@ -219,6 +261,8 @@ int main() {
   RUN_TEST(test_browser_host_accepts_one_two_and_three_waves);
   RUN_TEST(test_browser_host_accepts_break_length_in_minutes);
   RUN_TEST(test_browser_host_adjusts_upcoming_break_without_leaving_scoring);
+  RUN_TEST(test_browser_host_reaches_the_next_occupy_in_one_control);
+  RUN_TEST(test_browser_host_starts_through_a_break_in_one_control);
   RUN_TEST(test_browser_host_accepts_qualification_structure);
   RUN_TEST(test_browser_host_exposes_round_break_and_technical_control);
   return UNITY_END();

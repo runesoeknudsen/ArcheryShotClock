@@ -741,8 +741,7 @@
 
     async function runAction(spec) {
       if (spec.action === 'next_then_start') {
-        await post('/api/control', { action: 'next_end' });
-        await post('/api/control', { action: 'start' });
+        await post('/api/control', { action: 'next_then_start' });
         return;
       }
       if (spec.action === 'extend') {
