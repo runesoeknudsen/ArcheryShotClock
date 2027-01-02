@@ -233,6 +233,32 @@ function mockApi(page) {
       }
       applyQualification(state);
     }
+    if (body.action === 'next_then_start') {
+      // The composite control moves to the next end and starts it in one
+      // request, so the idle state never reaches the panel. Whether or not a
+      // break was due, the core ends this control inside the occupy phase of
+      // the next end.
+      if (state.phase === 'SCORING' && state.makeupActive) {
+        if (state.makeupEnd < state.makeupEnds) {
+          state.makeupEnd += 1;
+        } else {
+          state.makeupActive = false;
+          state.makeupEnds = 0;
+          state.makeupEnd = 0;
+          state.end += 1;
+        }
+      } else {
+        state.end += 1;
+      }
+      applyQualification(state);
+      state.phase = 'OCCUPY';
+      state.light = 'RED';
+      state.remainingMs = 10000;
+      state.breakCountdownVisible = false;
+      if (state.abcdRotation && (state.details || 1) > 1) {
+        state.detail = ((state.end - 1) % state.details) + 1;
+      }
+    }
     if (body.action === 'add_arrow') state.arrowsShot += 1;
     if (body.action === 'remove_arrow') state.arrowsShot -= 1;
     if (body.action === 'suspend') state.phase = 'SUSPENDED';
@@ -873,8 +899,25 @@ test('shows End and Scoring instead of zero when the line stops', async ({ page 
   await expect(page.locator('#clock')).toHaveText('Scoring 1');
 });
 
-test('starts a break after scoring the configured number of ends', async ({ page }) => {
-  await page.getByRole('link', { name: 'Setup' }).click();
+test('the next-end start reaches occupy in one request with no idle flash', async ({ page }) => {
+  await page.getByRole('button', { name: 'Start Shoot AB' }).click();
+  await page.getByRole('button', { name: 'Start Shoot CD' }).click();
+  await page.getByRole('button', { name: 'Stop occupy' }).click();
+  await page.getByRole('button', { name: 'Score' }).click();
+  await expect(page.locator('#phase')).toHaveText('SCORING');
+
+  page.mock.requests.length = 0;
+  await page.getByRole('button', { name: 'Start Shoot CD' }).click();
+  await expect(page.locator('#phase')).toHaveText('OCCUPY');
+
+  // One request, one instant: the panel never shows the idle full period
+  // between scoring and the next occupy phase.
+  const controls = page.mock.requests.filter(entry => entry.path === '/api/control');
+  expect(controls).toEqual([{ path: '/api/control', body: { action: 'next_then_start' } }]);
+  await expect(page.locator('#endInRound')).toHaveText('2/12');
+});
+
+test('starts a break after scoring the configured number of ends', async ({ page }) => {  await page.getByRole('link', { name: 'Setup' }).click();
   await page.locator('#breakAfterEnds').fill('1');
   await page.locator('#breakAfterEnds').dispatchEvent('change');
   await page.getByRole('link', { name: 'Field' }).click();

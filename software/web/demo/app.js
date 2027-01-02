@@ -372,8 +372,7 @@ try {
 
   async function runAction(spec) {
     if (spec.action === 'next_then_start') {
-      engine.control('next_end');
-      engine.control('start');
+      engine.control('next_then_start');
       refresh();
       return;
     }

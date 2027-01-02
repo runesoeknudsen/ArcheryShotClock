@@ -305,6 +305,12 @@ int demo_control(const char* action, int32_t arg) {
   } else if (std::strcmp(action, "next_end") == 0) {
     if (H().match.isEnabled()) H().match.completeEnd(now);
     H().clock.nextEnd(now);
+  } else if (std::strcmp(action, "next_then_start") == 0) {
+    // One control, one timestamp: no idle frame between scoring and the next
+    // occupy phase, so the panel never flashes the full end time.
+    if (H().match.isEnabled()) H().match.completeEnd(now);
+    H().clock.nextEnd(now);
+    H().clock.start(now);
   } else if (std::strcmp(action, "reset_end") == 0) {
     H().clock.resetEnd(now);
   } else if (std::strcmp(action, "reset_session") == 0) {
