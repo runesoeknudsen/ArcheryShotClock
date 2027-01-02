@@ -55,6 +55,10 @@ struct Settings {
   // Not rulebook values - Article 11.3 defines signal counts only.
   uint16_t beepMs;
   uint16_t gapMs;
+
+  // Consecutive boots that ended in a power fault, kept across restarts so
+  // the power guard can tell a one-off sag from a restart loop.
+  uint8_t powerFaultStreak;
 };
 
 class SettingsStore {

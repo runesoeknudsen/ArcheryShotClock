@@ -1011,6 +1011,21 @@ test('the break warning turns the countdown red while two minutes remain', async
   await expect(page.locator('#headline')).toContainText('Break ends soon');
 });
 
+test('the brightness readout shows when the power guard is limiting', async ({ page }) => {
+  page.mock.state.brightness = 255;
+  page.mock.state.brightnessCap = 63;
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Setup' }).click();
+  await expect(page.locator('#brightnessValue')).toHaveText('255 (capped to 63)');
+  expect(await page.locator('#brightnessValue').getAttribute('title'))
+    .toBe('The power guard is limiting the panel after repeated power faults. The full setting returns after a clean boot.');
+
+  page.mock.state.brightnessCap = 0;
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Setup' }).click();
+  await expect(page.locator('#brightnessValue')).toHaveText('255');
+});
+
 test('restart session returns to end 1 from later in the round', async ({ page }) => {
   page.mock.state.end = 4;
   page.mock.state.detail = 2;

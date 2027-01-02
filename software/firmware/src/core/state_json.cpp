@@ -86,6 +86,7 @@ uint16_t renderStateJson(const StateView& view, char* buffer, uint16_t size) {
   json.unsigned32("heroLine", view.heroLine);
   json.unsigned32("beepMs", view.beepMs);
   json.unsigned32("gapMs", view.gapMs);
+  json.unsigned32("brightnessCap", view.brightnessCap);
   json.boolean("soundEnabled", view.soundEnabled);
   json.unsigned32("volume", view.volume);
   json.text("panelText", view.panelText);

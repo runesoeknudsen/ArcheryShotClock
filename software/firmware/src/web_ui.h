@@ -32,6 +32,10 @@ public:
   // see the display without looking at it.
   void setPanelText(const char* text);
 
+  // The brightness cap the power guard resolved at boot, so the console can
+  // show when the panel is being limited and why. Zero means not limiting.
+  void setBrightnessCap(uint8_t cap);
+
 private:
   void sendPage(const uint8_t* page, size_t length);
   void handleState();
@@ -60,6 +64,7 @@ private:
   LogBufferSink& log_;
   WebServer server_{80};
   char panelText_[64] = {0};
+  uint8_t brightnessCap_ = 0;
   char panelLines_[128] = {0};
   // One response buffer, reused. Building these with String concatenation was
   // what made the access point unreliable.

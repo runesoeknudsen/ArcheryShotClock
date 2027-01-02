@@ -69,6 +69,10 @@ constexpr bool PANEL_VERTICAL_SERPENTINE = true;
 constexpr uint8_t PANEL_ORDER[PANEL_COUNT] = {1, 0};
 constexpr uint32_t DEFAULT_DURATION_SECONDS = 240;
 constexpr uint8_t DEFAULT_BRIGHTNESS = 16;
+// The power guard never dims the panel below this: unreadable is no better
+// than unreachable, and the floor keeps the clock worth looking at while the
+// wireless controls stay alive.
+constexpr uint8_t POWER_GUARD_FLOOR_BRIGHTNESS = 8;
 constexpr uint32_t MIN_DURATION_SECONDS = 1;
 constexpr uint32_t MAX_DURATION_SECONDS = 5999;
 constexpr uint8_t DEFAULT_AP_BRIGHTNESS = 16;
