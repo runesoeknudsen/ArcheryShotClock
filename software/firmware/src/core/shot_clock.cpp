@@ -311,6 +311,26 @@ void ShotClock::finish(uint32_t now, const char* reason) {
       {"detail", state_.detail},
   };
   tracer_.rule(now, "11.3.1", "stop", fields, 3, reason);
+
+  // The session can hand the scoring decision to the clock. Art. 11.3.2 makes
+  // the line-clear judgement a person's, so this only runs when asked, on the
+  // last wave of the end, and outside Technical Control. The three scoring
+  // sounds then replace the two stop sounds: sounded back to back the two and
+  // three beeps would be heard as one five-beep burst, which is the emergency
+  // pattern of Art. 11.3.3.
+  if (config_.autoScoring && config_.mode != Mode::Practice && !technicalControl_ && !moreDetailsThisEnd()) {
+    const TraceField scoringFields[] = {
+        {"arrows_shot", state_.arrowsShot},
+        {"arrows_per_end", state_.arrowsPerEnd},
+    };
+    tracer_.rule(now, "11.3.2", "scoring", scoringFields, 2, "automatic");
+    enterPhase(now, Phase::Scoring, 0);
+    emitSignal(now, SignalCode::Scoring, "11.3.1");
+    lastWaveFinished_ = true;
+    if (lastEndOfRound()) armRoundBreak(now);
+    return;
+  }
+
   enterPhase(now, Phase::Finished, 0);
   emitSignal(now, SignalCode::Stop, "11.3.1");
 

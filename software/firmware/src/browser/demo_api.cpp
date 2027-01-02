@@ -16,7 +16,7 @@ namespace {
 
 class LogSink : public Core::TraceSink {
 public:
-  static constexpr uint8_t CAPACITY = 32;
+  static constexpr uint8_t CAPACITY = 96;
   static constexpr uint16_t LINE_BYTES = 240;
 
   void write(const char* line, uint16_t length) override {
@@ -175,7 +175,7 @@ struct Host {
       : tracer(log),
         clock(tracer),
         match(tracer),
-        sound(beeper),
+        sound(beeper, tracer),
         brightness(16),
         volume(Core::DEFAULT_VOLUME),
         clockSeconds(true),
@@ -274,7 +274,9 @@ void demo_init(uint32_t now_ms) {
     hostPtr = nullptr;
   }
   hostPtr = new (hostBuf) Host();
-  H().tracer.setLevel(Core::TraceLevel::Off);
+  // The browser demo is also the bench for the trace: the log pane shows the
+  // same records a serial capture would, so keep recording on.
+  H().tracer.setLevel(Core::TraceLevel::Minimal);
   H().tracer.boot(now_ms, "esp-archery-timer 0.2.0-browser");
   H().clock.configure(now_ms, Core::SessionConfig{});
   H().match.configure(now_ms, matchConfig());
@@ -384,6 +386,7 @@ int demo_session(const char* json) {
   config.replayOccupyOnResume = readBool(json, "resumeOccupy", config.replayOccupyOnResume);
   config.recalculateOnResume = readBool(json, "recalculateOnResume", config.recalculateOnResume);
   config.signalEachAlternatingPeriod = readBool(json, "signalEachPeriod", config.signalEachAlternatingPeriod);
+  config.autoScoring = readBool(json, "autoScoring", config.autoScoring);
   config.abcdRotation = readBool(json, "abcdRotation", config.abcdRotation);
   config.shootOff = readBool(json, "shootOff", config.shootOff);
   config.breakEnabled = readBool(json, "breakEnabled", config.breakEnabled);

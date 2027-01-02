@@ -45,6 +45,7 @@ Settings SettingsStore::load() const {
   settings.details = preferences.getUChar("details", 2);
   settings.waves = preferences.getUChar("waves", 0);
   settings.shootOff = preferences.getBool("shoot_off", false);
+  settings.autoScoring = preferences.getBool("auto_score", false);
   settings.practiceMs = preferences.getUInt("practice_ms", 300000);
   settings.division = preferences.getUChar("division", static_cast<uint8_t>(Core::Division::Recurve));
   settings.matchLogic = preferences.getBool("match", false);
@@ -147,6 +148,7 @@ void SettingsStore::save(const Settings& settings) const {
   preferences.putUChar("details", settings.details);
   preferences.putUChar("waves", settings.waves);
   preferences.putBool("shoot_off", settings.shootOff);
+  preferences.putBool("auto_score", settings.autoScoring);
   preferences.putUInt("practice_ms", settings.practiceMs);
   preferences.putUChar("division", settings.division);
   preferences.putBool("match", settings.matchLogic);
@@ -174,6 +176,7 @@ Core::SessionConfig sessionConfigFrom(const Settings& settings) {
   config.details = settings.details;
   config.waves = settings.waves;
   config.shootOff = settings.shootOff;
+  config.autoScoring = settings.autoScoring;
   config.practiceMs = settings.practiceMs;
   config.breakEnabled = settings.breakEnabled;
   config.breakAfterEnds = settings.breakAfterEnds;
@@ -206,6 +209,7 @@ void applySessionConfig(Settings& settings, const Core::SessionConfig& config) {
   settings.details = config.details;
   settings.waves = config.waves;
   settings.shootOff = config.shootOff;
+  settings.autoScoring = config.autoScoring;
   settings.practiceMs = config.practiceMs;
   settings.breakEnabled = config.breakEnabled;
   settings.breakAfterEnds = config.breakAfterEnds;

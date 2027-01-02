@@ -32,7 +32,7 @@ Core::MatchLogic match(tracer);
 ActiveBuzzerOutput buzzer;
 SpeakerOutput speaker;
 CombinedSoundOutput soundOutput(buzzer, speaker);
-Core::SoundController sound(soundOutput);
+Core::SoundController sound(soundOutput, tracer);
 WebUi webUi(settings, settingsStore, shotClock, match, sound, speaker, tracer, logBuffer);
 ButtonPanel buttons;
 EmergencyStop emergencyStop;

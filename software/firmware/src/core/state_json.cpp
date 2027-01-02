@@ -53,6 +53,7 @@ uint16_t renderStateJson(const StateView& view, char* buffer, uint16_t size) {
     json.boolean("recalculateOnResume", session.recalculateOnResume);
     json.unsigned32("firstShooter", session.firstShooter);
     json.boolean("signalEachPeriod", session.signalEachAlternatingPeriod);
+    json.boolean("autoScoring", session.autoScoring);
     json.boolean("abcdRotation", session.abcdRotation);
     json.unsigned32("practiceSeconds", session.practiceMs / 1000);
     json.boolean("breakEnabled", session.breakEnabled);

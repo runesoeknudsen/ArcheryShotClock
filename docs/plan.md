@@ -87,6 +87,8 @@ Each constant carries its article number in a comment so compliance is auditable
 - **Yellow warning:** 30 s remaining — *suppressed* in alternating finals (periods are
   only 20 s, so the warning is meaningless there).
 - **Finish:** RED + 2 signals at 0, or on Stop. Then 3 signals = scoring may begin.
+  With automatic scoring on, the last wave of an end goes straight to RED + 3
+  signals (the 2 stop signals are suppressed so the counts stay recognisable).
 - **Emergency:** ≥5 signals, halts everything.
 - **Resume after suspension:** 1 signal, plus the 10 s occupy-line signal replayed.
 - **Set play:** first to 6 set points individual (12.1.4.1), 5 team (12.1.4.2).

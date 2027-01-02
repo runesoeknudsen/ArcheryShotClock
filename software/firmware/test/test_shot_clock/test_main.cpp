@@ -382,6 +382,33 @@ void test_reset_session_returns_to_end_one_ready() {
   TEST_ASSERT_TRUE(harness.sink.contains("\"what\":\"reset_session\""));
 }
 
+// A restart is meant to run the same session again, so every session setting
+// must survive it - including the ones a session may have switched on for
+// this event.
+void test_reset_session_restarts_with_the_same_settings() {
+  Harness harness;
+  Core::SessionConfig config;
+  config.mode = Core::Mode::IndividualNonAlternating;
+  config.eventClass = Rules::EventClass::Announced;
+  config.arrowsPerEnd = 3;
+  config.abcdRotation = false;
+  config.autoScoring = true;
+  config.breakEnabled = true;
+  config.breakAfterEnds = 2;
+  config.breakMs = 45000;
+  harness.clock.configure(harness.now, config);
+
+  harness.clock.start(harness.now);
+  harness.advanceSeconds(12);
+  harness.clock.stop(harness.now);
+  harness.clock.resetSession(harness.now);
+
+  TEST_ASSERT_TRUE(harness.clock.config().autoScoring);
+  TEST_ASSERT_TRUE(harness.clock.config().breakEnabled);
+  TEST_ASSERT_EQUAL_UINT8(2, harness.clock.config().breakAfterEnds);
+  TEST_ASSERT_EQUAL_UINT32(45000, harness.clock.config().breakMs);
+}
+
 void test_a_break_follows_scoring_after_the_configured_number_of_ends() {
   Harness harness;
   Core::SessionConfig config;
@@ -699,6 +726,87 @@ void test_scoring_waits_until_technical_control_is_resolved() {
   TEST_ASSERT_TRUE(harness.clock.snapshot().technicalControlDone);
   harness.clock.lineClear(harness.now);
   TEST_ASSERT_EQUAL(Core::Phase::Scoring, harness.clock.snapshot().phase);
+}
+
+void test_auto_scoring_signals_scoring_when_the_last_wave_finishes() {
+  Harness harness;
+  Core::SessionConfig config;
+  config.mode = Core::Mode::IndividualNonAlternating;
+  config.eventClass = Rules::EventClass::Announced;
+  config.arrowsPerEnd = 3;
+  config.abcdRotation = false;
+  config.autoScoring = true;
+  harness.clock.configure(harness.now, config);
+  harness.drainSignals();
+
+  finishOneDetailEnd(harness);
+  TEST_ASSERT_EQUAL(Core::Phase::Scoring, harness.clock.snapshot().phase);
+  TEST_ASSERT_EQUAL(Core::Light::Red, harness.clock.snapshot().light);
+  TEST_ASSERT_TRUE(harness.clock.snapshot().finished);
+  TEST_ASSERT_TRUE(harness.logContains("\"what\":\"scoring\""));
+
+  // The three scoring sounds replace the two stop sounds: played together they
+  // would be heard as the five-beep emergency pattern of Art. 11.3.3. The
+  // occupy and start sounds of the end itself are still in the queue.
+  std::vector<Core::SignalCode> signals = harness.drainSignals();
+  TEST_ASSERT_EQUAL_UINT32(3, signals.size());
+  TEST_ASSERT_EQUAL(Core::SignalCode::OccupyLine, signals[0]);
+  TEST_ASSERT_EQUAL(Core::SignalCode::Start, signals[1]);
+  TEST_ASSERT_EQUAL(Core::SignalCode::Scoring, signals[2]);
+  TEST_ASSERT_EQUAL_UINT8(3, Core::signalCount(Core::SignalCode::Scoring));
+  TEST_ASSERT_FALSE(harness.logContains("\"code\":\"STOP\""));
+}
+
+void test_auto_scoring_still_allows_a_manual_line_clear_when_off() {
+  Harness harness;
+  Core::SessionConfig config;
+  config.mode = Core::Mode::IndividualNonAlternating;
+  config.eventClass = Rules::EventClass::Announced;
+  config.arrowsPerEnd = 3;
+  config.abcdRotation = false;
+  config.autoScoring = false;
+  harness.clock.configure(harness.now, config);
+  harness.drainSignals();
+
+  finishOneDetailEnd(harness);
+  TEST_ASSERT_EQUAL(Core::Phase::Finished, harness.clock.snapshot().phase);
+  harness.clock.lineClear(harness.now);
+  TEST_ASSERT_EQUAL(Core::Phase::Scoring, harness.clock.snapshot().phase);
+}
+
+void test_auto_scoring_between_waves_still_gives_the_changeover_and_its_two_sounds() {
+  Harness harness;
+  Core::SessionConfig autoConfig;
+  autoConfig.mode = Core::Mode::IndividualNonAlternating;
+  autoConfig.eventClass = Rules::EventClass::Announced;
+  autoConfig.arrowsPerEnd = 3;
+  autoConfig.abcdRotation = true;
+  autoConfig.details = 2;
+  autoConfig.autoScoring = true;
+  harness.clock.configure(harness.now, autoConfig);
+  harness.drainSignals();
+
+  // The first wave finishes into a changeover, not into scoring: AB/CD still
+  // waits for the next detail, and its two changeover sounds must survive.
+  harness.clock.start(harness.now);
+  harness.advanceSeconds(12);
+  harness.clock.stop(harness.now);
+  TEST_ASSERT_EQUAL(Core::Phase::Occupy, harness.clock.snapshot().phase);
+  std::vector<Core::SignalCode> signals = harness.drainSignals();
+  TEST_ASSERT_EQUAL_UINT32(4, signals.size());
+  TEST_ASSERT_EQUAL(Core::SignalCode::OccupyLine, signals[0]);
+  TEST_ASSERT_EQUAL(Core::SignalCode::Start, signals[1]);
+  TEST_ASSERT_EQUAL(Core::SignalCode::Stop, signals[2]);
+  TEST_ASSERT_EQUAL(Core::SignalCode::OccupyLine, signals[3]);
+
+  // The last wave scores by itself, and the round break still arms.
+  harness.advanceSeconds(12);
+  harness.clock.stop(harness.now);
+  TEST_ASSERT_EQUAL(Core::Phase::Scoring, harness.clock.snapshot().phase);
+  signals = harness.drainSignals();
+  TEST_ASSERT_EQUAL_UINT32(2, signals.size());
+  TEST_ASSERT_EQUAL(Core::SignalCode::Start, signals[0]);
+  TEST_ASSERT_EQUAL(Core::SignalCode::Scoring, signals[1]);
 }
 
 void test_makeup_ends_run_after_the_round_without_advancing_qualification() {
@@ -1349,6 +1457,7 @@ int main() {
   RUN_TEST(test_art_11_3_3_emergency_gives_at_least_five_signals_from_any_phase);
   RUN_TEST(test_art_10_1_next_end_advances_and_clears_the_arrow_count);
   RUN_TEST(test_reset_session_returns_to_end_one_ready);
+  RUN_TEST(test_reset_session_restarts_with_the_same_settings);
   RUN_TEST(test_a_break_follows_scoring_after_the_configured_number_of_ends);
   RUN_TEST(test_next_end_from_finished_does_not_skip_into_the_break);
   RUN_TEST(test_start_during_a_break_begins_the_next_end);
@@ -1360,6 +1469,9 @@ int main() {
   RUN_TEST(test_technical_control_that_fills_the_break_does_not_go_negative);
   RUN_TEST(test_two_wave_round_break_waits_for_the_last_wave);
   RUN_TEST(test_scoring_waits_until_technical_control_is_resolved);
+  RUN_TEST(test_auto_scoring_signals_scoring_when_the_last_wave_finishes);
+  RUN_TEST(test_auto_scoring_still_allows_a_manual_line_clear_when_off);
+  RUN_TEST(test_auto_scoring_between_waves_still_gives_the_changeover_and_its_two_sounds);
   RUN_TEST(test_makeup_ends_run_after_the_round_without_advancing_qualification);
   RUN_TEST(test_controls_that_the_phase_forbids_are_refused_and_logged);
   RUN_TEST(test_a_clock_that_runs_backwards_cannot_swallow_the_ten_second_phase);

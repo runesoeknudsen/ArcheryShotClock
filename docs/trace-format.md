@@ -55,13 +55,13 @@ A record that would exceed `TRACE_LINE_MAX` is closed properly and marked
 Emitted once at startup so a capture is self-describing.
 
 ```json
-{"t":31,"seq":1,"r":"BOOT","fw":"esp-archery-timer 0.1.0","schema":1,"level":1}
+{"t":31,"seq":1,"r":"BOOT","fw":"esp-archery-timer 0.1.0","schema":4,"level":1}
 ```
 
-`schema` is `Core::SCHEMA_VERSION`, currently **2**. Version 2 added the
-alternating-shooting fields (shooting side, per-side arrows and per-side
-clocks), the AB/CD detail number and the shoot-off marker. Readers refuse to
-interpret a version they do not know rather than guessing.
+`schema` is `Core::SCHEMA_VERSION`, currently **4**. Readers refuse to
+interpret a version they do not know rather than guessing. Version 4 added the
+sound pattern fields on `SIGNAL` records and the `SOUND` record for each sound
+edge (see below).
 
 ### `STATE`
 The complete `Core::StateSnapshot`. Emitted whenever any field changes, and
@@ -107,13 +107,40 @@ Article 11.3 are load-bearing — officials are trained to recognise them — so
 | `OCCUPY_LINE` | 2 | Athletes occupy the shooting line |
 | `START` | 1 | Shooting begins |
 | `STOP` | 2 | Shooting time finished |
-| `SCORING` | 3 | Scoring may begin |
+| `SCORING` | 3 | Scoring may begin (at the end finish too, when automatic scoring is on) |
 | `EMERGENCY` | ≥5 | All shooting must cease (Art. 11.3.3) |
 | `RESUME` | 1 | Resume after suspension |
+
+Each `SIGNAL` also carries the pattern the sound layer announced, so a capture
+can be checked against what the field heard without guessing:
+
+```json
+{"t":100020,"seq":12,"r":"SIGNAL","code":"STOP","beeps":2,"beep_ms":250,"gap_ms":200,"art":"11.3.1"}
+```
+
+`beep_ms` and `gap_ms` are milliseconds, announced by the sound layer when the
+pattern is set (the defaults are 250 and 200, project decisions). They are
+omitted if the sound layer has not announced a pattern.
 
 The pre-rulebook `FINISH` alert is gone: the plain countdown was replaced by the
 rulebook sequence, so `STOP` and `SCORING` now carry their proper counts. A code
 outside this table is an error in any mode.
+
+### `SOUND`
+One on/off edge of the sound output while a signal is sounded, so the exact
+pattern can be replayed and checked from the log:
+
+```json
+{"t":100020,"seq":13,"r":"SOUND","on":true,"left":2,"of":2,"beep_ms":250}
+{"t":100270,"seq":14,"r":"SOUND","on":false,"left":1,"of":2}
+```
+
+`left` counts the beeps still to sound including the one starting (`on:true`),
+or the beeps already finished on the falling edge. `of` is the count the signal
+started with. A rising edge carries `beep_ms`; a falling edge is silent for the
+configured gap. Consecutive rising edges must therefore be `beep_ms + gap_ms`
+apart, and the number of rising edges between a `SIGNAL` record and the next
+one must equal that signal's `beeps`.
 
 ### `RULE`
 A rulebook decision — and the most important record kind here.

@@ -3,6 +3,7 @@
 #include <cstdint>
 
 #include "signals.h"
+#include "trace.h"
 
 // Plays an Article 11.3 signal as a run of beeps.
 //
@@ -27,6 +28,9 @@ public:
 class SoundController {
 public:
   explicit SoundController(SoundOutput& output);
+  // With a tracer, the controller records the signal pattern and every sound
+  // edge, so a serial capture validates what the field actually heard.
+  SoundController(SoundOutput& output, Tracer& tracer);
 
   void setEnabled(bool enabled);
   bool isEnabled() const { return enabled_; }
@@ -52,9 +56,12 @@ private:
   void beginBeep(uint32_t now);
 
   SoundOutput& output_;
+  Tracer* tracer_;
   uint16_t beepMs_;
   uint16_t gapMs_;
   uint32_t stepStartedAt_;
+  uint32_t lastNowMs_;
+  uint8_t totalBeeps_;
   uint8_t remainingBeeps_;
   bool enabled_;
   bool playing_;

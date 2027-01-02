@@ -1,0 +1,18 @@
+---
+description: Follow the repository workflow from issue to pull request, including required verification before pushing and commit or pull request conventions
+alwaysApply: true
+---
+
+# Issue to pull request workflow
+
+Read and follow `AGENTS.md` in the repository root. It defines:
+
+- how to pick up an issue (one branch per issue, `issue-<number>-<slug>`);
+- the verification that must pass before every push (native tests, trace
+  conformance selftest, browser tests, both firmware builds);
+- when to rebuild the WASM demo and sync `docs/`;
+- commit and pull request conventions, including the `Fixes #N` requirement;
+- what to do when pull request creation is not available.
+
+Do not duplicate those rules here. Update `AGENTS.md` when the workflow
+changes, and keep this rule a pointer to it.

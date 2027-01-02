@@ -36,6 +36,7 @@ recomputed by `tools/logcheck.py`.
 | 11.3.1 | Signal counts 2 / 1 / 2 / 3 | `Rules::SIGNALS_*` | `SIGNAL.code` + `beeps` | `signals` |
 | 11.3.1 | The digital clock takes precedence over the lights | light derived from phase and clock | `RENDER.text` vs `STATE.rem_ms` | `panel` |
 | 11.3.2 | Scoring signalled when the line is clear | `ShotClock::lineClear` | `RULE art=11.3.2` | — |
+| 11.3.2 | Automatic scoring is a switchable interpretation, never the default | `SessionConfig::autoScoring`, `ShotClock::finish` | `RULE art=11.3.2 what=scoring reason=automatic` | — |
 | 11.3.3 | Emergency: at least five sound signals | `EmergencyStop`, `ShotClock::emergency` | `SIGNAL code=EMERGENCY` | `signals` |
 | 11.3.3 | One sound signal to continue after suspension | `SignalCode::Resume` | `SIGNAL code=RESUME` | `signals` |
 | 11.3.4 | No period signal when matches share a field | `SessionConfig::signalEachAlternatingPeriod` | absence of `SIGNAL` on a director handoff | — |
@@ -84,6 +85,13 @@ These are project decisions, not rules, and are marked as such in the code:
   never says whether the two-signal line-occupation sequence is re-run.
   Replaying it is the default and is switchable; the `RULE` record marks it as
   an interpretation.
+- **Scoring without a director.** Art. 11.3.2 makes the line being clear the
+  director's judgement, so scoring is signalled by a person by default. Clubs
+  that run without a director at the panel can switch on automatic scoring: the
+  end finish then plays the three scoring sounds and enters scoring directly.
+  The two stop sounds are suppressed on that transition so the field never hears
+  the two and three beeps run together as a five-beep emergency burst. The
+  `RULE` record marks the transition `reason=automatic`.
 - **Arrow values.** Book 3 never enumerates them or states what X scores; target
   faces live in Book 2. The 0–10 plus X range here is a project decision.
 - **A level cumulative match.** Art. 12.1.4.3/.4 say only that the highest total
