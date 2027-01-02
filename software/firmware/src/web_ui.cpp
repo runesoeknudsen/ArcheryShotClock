@@ -56,6 +56,8 @@ void WebUi::setPanelText(const char* text) {
   panelText_[index] = '\0';
 }
 
+void WebUi::setBrightnessCap(uint8_t cap) { brightnessCap_ = cap; }
+
 void WebUi::traceInput(const char* control) { tracer_.input(now_, "web", control, 0); }
 
 void WebUi::begin() {
@@ -101,6 +103,7 @@ void WebUi::handleState() {
   view.matchEnabled = match_.isEnabled();
   view.perArrowMs = clock_.perArrowMs();
   view.brightness = settings_.brightness;
+  view.brightnessCap = brightnessCap_ ? brightnessCap_ : settings_.brightness;
   view.clockSeconds = settings_.clockSeconds;
   view.showAbcd = settings_.showAbcd;
   view.abcdVertical = settings_.abcdVertical;

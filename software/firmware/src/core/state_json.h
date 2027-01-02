@@ -47,6 +47,8 @@ struct StateView {
   uint8_t heroLine = 0;
   uint16_t beepMs = 0;
   uint16_t gapMs = 0;
+  // The power guard's current cap; equals brightness when not limiting.
+  uint8_t brightnessCap = 0;
   bool soundEnabled = true;
   uint8_t volume = 0;
   const char* panelText = "";

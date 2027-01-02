@@ -57,6 +57,7 @@ Settings SettingsStore::load() const {
   settings.qualificationRounds = preferences.getUChar("qual_rnds", 2);
   settings.beepMs = preferences.getUShort("beep_ms", Core::DEFAULT_BEEP_MS);
   settings.gapMs = preferences.getUShort("gap_ms", Core::DEFAULT_GAP_MS);
+  settings.powerFaultStreak = preferences.getUChar("pw_faults", 0);
   preferences.end();
 
   if (settings.brightness == 0) settings.brightness = Config::DEFAULT_BRIGHTNESS;
@@ -160,6 +161,7 @@ void SettingsStore::save(const Settings& settings) const {
   preferences.putUChar("qual_rnds", settings.qualificationRounds);
   preferences.putUShort("beep_ms", settings.beepMs);
   preferences.putUShort("gap_ms", settings.gapMs);
+  preferences.putUChar("pw_faults", settings.powerFaultStreak);
   preferences.end();
 }
 

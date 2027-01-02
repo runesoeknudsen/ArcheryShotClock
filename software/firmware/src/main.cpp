@@ -1,8 +1,10 @@
 #include <WiFi.h>
 #include <esp_heap_caps.h>
+#include <esp_system.h>
 
 #include "config.h"
 #include "core/match_logic.h"
+#include "core/power_guard.h"
 #include "core/shot_clock.h"
 #include "core/snapshot.h"
 #include "core/sound.h"
@@ -26,6 +28,10 @@ LogBufferSink logBuffer;
 // ones, or the two accounts could disagree about what happened.
 TeeSink traceSink(serialTrace, logBuffer);
 Core::Tracer tracer(traceSink);
+// Caps the panel brightness when restarts look like a power loop, so the
+// wireless controls stay reachable on a supply that cannot drive the panel.
+Core::PowerGuard powerGuard(tracer);
+uint8_t effectiveBrightness = Config::DEFAULT_BRIGHTNESS;
 
 Core::ShotClock shotClock(tracer);
 Core::MatchLogic match(tracer);
@@ -115,7 +121,7 @@ void drawPanel(uint32_t now, const Core::StateSnapshot& state) {
                             static_cast<DisplayLogic::Orientation>(settings.orientation), settings.lines,
                             settings.lineCount, static_cast<DisplayLogic::LineScaleMode>(settings.lineScale),
                             settings.heroLine);
-  const DisplayLogic::RenderResult result = display.render(state, settings.brightness, style);
+  const DisplayLogic::RenderResult result = display.render(state, effectiveBrightness, style);
   lastPanelSnapshot = state;
   lastPanelSettings = settings;
   havePanelRender = true;
@@ -181,12 +187,33 @@ void setup() {
 
   settings = settingsStore.load();
   tracer.setLevel(static_cast<Core::TraceLevel>(settings.traceLevel));
+  const uint8_t persistedStreak = settings.powerFaultStreak;
+
+  // The panel must never draw at the configured brightness while a power loop
+  // is suspected: the cap is resolved before the first frame, because a boot
+  // that draws bright again is the loop's next turn.
+  Core::PowerFault fault = Core::PowerFault::None;
+  switch (esp_reset_reason()) {
+    case ESP_RST_BROWNOUT: fault = Core::PowerFault::Brownout; break;
+    case ESP_RST_PANIC:
+    case ESP_RST_TASK_WDT:
+    case ESP_RST_INT_WDT:
+    case ESP_RST_WDT: fault = Core::PowerFault::Crash; break;
+    default: break;
+  }
+  effectiveBrightness = powerGuard.boot(settings.powerFaultStreak, fault, settings.brightness,
+                                         Config::POWER_GUARD_FLOOR_BRIGHTNESS, millis());
+  // Only the changed counter is worth flash wear; the cap is recomputed from
+  // it on every boot anyway.
+  if (settings.powerFaultStreak != persistedStreak) settingsStore.save(settings);
+
   sound.setPattern(settings.beepMs, settings.gapMs);
   shotClock.configure(millis(), sessionConfigFrom(settings));
   match.configure(millis(), matchConfigFrom(settings));
   match.enable(millis(), settings.matchLogic);
   shotClock.setDisplayContent(millis(), static_cast<Core::DisplayContent>(settings.displayContent));
   tracer.config(millis(), "brightness", 0, settings.brightness);
+  tracer.config(millis(), "brightness_cap", 0, effectiveBrightness);
   tracer.config(millis(), "volume", 0, settings.volume);
   tracer.config(millis(), "beep_ms", 0, settings.beepMs);
   tracer.config(millis(), "gap_ms", 0, settings.gapMs);
@@ -209,6 +236,7 @@ void setup() {
   WiFi.softAP(Config::AP_NAME, Config::AP_PASSWORD);
   tracer.configText(millis(), "ap_ip", "", WiFi.softAPIP().toString().c_str());
   webUi.begin();
+  webUi.setBrightnessCap(effectiveBrightness < settings.brightness ? effectiveBrightness : 0);
 
   lastHeartbeat = millis();
 }

@@ -8,6 +8,15 @@ The current prototype uses two 8x32 WS2812B panels arranged vertically. Panel 1 
 
 Use a regulated 5 V supply sized for 512 LEDs. Do not power the panels from the ESP32 3.3 V pin. A 330-470 ohm data resistor, a large supply capacitor, and a 3.3 V to 5 V level shifter are recommended.
 
+If the supply cannot keep up with the panel at full brightness, the board can
+brown-out into a restart loop that leaves the wireless controls unreachable.
+The firmware guards against this: after repeated power-fault restarts it caps
+the panel brightness (halving per further fault, floor 8) until a clean boot
+clears the fault streak. The console shows the cap next to the brightness
+setting, and the trace records each trip as `RULE what=power_guard`. This is a
+recovery aid, not a licence for an undersized supply - size the supply for the
+panel first.
+
 ## Console wiring
 
 | Control | GPIO |
