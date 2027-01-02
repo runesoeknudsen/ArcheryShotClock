@@ -92,6 +92,17 @@ These are project decisions, not rules, and are marked as such in the code:
   The two stop sounds are suppressed on that transition so the field never hears
   the two and three beeps run together as a five-beep emergency burst. The
   `RULE` record marks the transition `reason=automatic`.
+- **The round break and its warning.** The book describes breaks between
+  rounds (e.g. Art. 6.4.3) without fixing how the field is called back to the
+  line. The break length is a session setting, and this firmware adds a
+  project-decision warning: as the remaining break time crosses two minutes
+  (entry included for a break of exactly two minutes) one continuous
+  three-second tone sounds and the break countdown is shown in red until the
+  break ends. The tone is deliberately not a beep count, so it can never be
+  confused with an Article 11.3 signal, and it is recorded as
+  `RULE what=break_warning` plus `SOUND` edges rather than as a `SIGNAL`. A
+  break that starts shorter than two minutes warns never; time added back over
+  the line re-arms the warning.
 - **Arrow values.** Book 3 never enumerates them or states what X scores; target
   faces live in Book 2. The 0–10 plus X range here is a project decision.
 - **A level cumulative match.** Art. 12.1.4.3/.4 say only that the highest total

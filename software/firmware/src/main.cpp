@@ -232,9 +232,12 @@ void loop() {
   shotClock.update(now);
 
   // The clock queues signals rather than playing them, so the sound layer and
-  // the trace consume the same sequence in the same order.
+  // the trace consume the same sequence in the same order. A project signal
+  // that is not an Article 11.3 beep count - the two-minute break warning -
+  // comes through the tone request instead, which is a one-shot latch.
   Core::SignalCode signal = Core::SignalCode::None;
   while (shotClock.takeSignal(signal)) sound.playSignal(signal, now);
+  if (shotClock.takeBreakWarning()) sound.playTone(Core::BREAK_WARNING_TONE_MS, now);
 
   sound.update(now);
   speaker.update(now);

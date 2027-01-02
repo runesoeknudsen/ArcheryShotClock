@@ -223,6 +223,11 @@ function mockApi(page) {
         state.phase = 'BREAK';
         state.remainingMs = ((state.breakMinutes != null ? state.breakMinutes * 60 : (state.breakSeconds || 900))) * 1000;
         state.light = 'OFF';
+        state.breakRemainingMs = state.remainingMs;
+        // The mock has no running clock, so the warning state is driven by the
+        // extend control below; entering a break of two minutes or less starts
+        // already inside the warning window.
+        state.breakWarning = state.remainingMs <= 120000;
       } else if (state.phase === 'SCORING' || state.phase === 'FINISHED') {
         state.end += 1;
         state.phase = 'IDLE';
@@ -264,7 +269,15 @@ function mockApi(page) {
     if (body.action === 'suspend') state.phase = 'SUSPENDED';
     if (body.action === 'resume') state.phase = 'SHOOTING';
     if (body.action === 'extend') {
+      const before = state.remainingMs;
       state.remainingMs = Math.max(0, state.remainingMs + body.seconds * 1000);
+      if (state.phase === 'BREAK') {
+        state.breakRemainingMs = state.remainingMs;
+        // The core warns when the countdown crosses the two-minute line, and
+        // re-arms when time is added back above it.
+        if (before > 120000 && state.remainingMs <= 120000) state.breakWarning = true;
+        if (state.remainingMs > 120000) state.breakWarning = false;
+      }
       if (state.phase === 'BREAK' && state.remainingMs === 0) {
         state.end += 1;
         state.phase = 'IDLE';
@@ -968,6 +981,34 @@ test('saves break length in minutes', async ({ page }) => {
   const session = page.mock.requests.find(request => request.path === '/api/session');
   expect(session.body.breakMinutes).toBe(20);
   expect(session.body.breakSeconds).toBeUndefined();
+});
+
+test('the break warning turns the countdown red while two minutes remain', async ({ page }) => {
+  await page.getByRole('link', { name: 'Setup' }).click();
+  await page.locator('#breakAfterEnds').fill('1');
+  await page.locator('#breakAfterEnds').dispatchEvent('change');
+  await page.locator('#breakMinutes').fill('3');
+  await page.locator('#breakMinutes').dispatchEvent('change');
+  await page.getByRole('link', { name: 'Field' }).click();
+
+  await page.getByRole('button', { name: 'Start Shoot AB' }).click();
+  await page.getByRole('button', { name: 'Start Shoot CD' }).click();
+  await page.getByRole('button', { name: 'Stop occupy' }).click();
+  await page.getByRole('button', { name: 'Skip Technical Control' }).click();
+  await page.getByRole('button', { name: 'Score' }).click();
+  await page.getByRole('button', { name: 'Start break' }).click();
+  await expect(page.locator('#phase')).toHaveText('BREAK');
+  await expect(page.locator('#clock')).toHaveText('BREAK 03:00');
+
+  // Above the two-minute line the countdown keeps its idle colour.
+  const before = await page.locator('#clock').evaluate(element => getComputedStyle(element).color);
+  expect(before).not.toBe('rgb(255, 24, 8)');
+
+  // Reaching the two-minute line turns the countdown red, as on the panel.
+  await page.getByRole('button', { name: 'Remove 1 min' }).click();
+  await expect(page.locator('#clock')).toHaveText('BREAK 02:00');
+  await expect(page.locator('#clock')).toHaveCSS('color', 'rgb(255, 24, 8)');
+  await expect(page.locator('#headline')).toContainText('Break ends soon');
 });
 
 test('restart session returns to end 1 from later in the round', async ({ page }) => {

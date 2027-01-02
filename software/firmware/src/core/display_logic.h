@@ -91,6 +91,9 @@ struct RenderRequest {
   bool showEndLabels = true;
   bool abcdFollowTimer = false;
   uint32_t abcdColour = COLOUR_WHITE;
+  // Two-minute break warning: the clock digits show the alarm red rather than
+  // the idle colour while the break is ending. A project decision.
+  bool breakWarning = false;
   Geometry geometry;
   uint8_t lineCount = 0;
   Core::DisplayContent lines[MAX_CONTENT_LINES] = {};

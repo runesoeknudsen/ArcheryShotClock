@@ -316,9 +316,11 @@
     }
     if (phase === 'BREAK') {
       return {
-        headline: 'Break after end ' + (state.end || ''),
-        detail: 'Next: ' + startShootLabel(state, upcomingFirstDetail(state)) +
-          ' when the field is ready. Remaining time already excludes Technical Control. Add or remove a minute if the line still needs time. End break returns to ready without starting.'
+        headline: state.breakWarning ? 'Break ends soon — end ' + (state.end || '') : 'Break after end ' + (state.end || ''),
+        detail: state.breakWarning
+          ? 'Two minutes left. The warning tone has sounded; the countdown reads red until shooting resumes.'
+          : 'Next: ' + startShootLabel(state, upcomingFirstDetail(state)) +
+              ' when the field is ready. Remaining time already excludes Technical Control. Add or remove a minute if the line still needs time. End break returns to ready without starting.'
       };
     }
     return { headline: phase, detail: '' };

@@ -551,7 +551,13 @@
       const face = $('clockFace');
       const group = Operator.groupOnClock(state);
       $('clock').textContent = Operator.clockFace(state, ms);
-      $('clock').style.color = Operator.timerColourCss(state);
+      if (state.phase === 'BREAK' && state.breakWarning) {
+        // Two-minute warning: the countdown reads red on the page as it does
+        // on the panel, while the lamps keep the break's idle state.
+        $('clock').style.color = '#ff1808';
+      } else {
+        $('clock').style.color = Operator.timerColourCss(state);
+      }
       $('clockGroup').hidden = !group;
       if (group) {
         const vertical = state.abcdVertical !== false;
