@@ -298,7 +298,9 @@
         headline: 'End ' + (state.end || '') + ' is red',
         detail: state.lastWaveOfRound && !state.technicalControlDone
           ? 'Finish or skip Technical Control before scoring. Break time includes any Technical Control.'
-          : 'Score when the line is clear — three sounds. Athletes may then collect arrows.'
+          : state.lastWaveOfRound && state.autoScoring === true
+                ? 'Automatic scoring waits after Technical Control — score when the line is clear.'
+                : 'Score when the line is clear — three sounds. Athletes may then collect arrows.'
       };
     }
     if (phase === 'SCORING') {
@@ -385,7 +387,8 @@
           action: 'skip_technical_control'
         });
       }
-      if (state.mode !== 'PRACTICE' && (!state.lastWaveOfRound || state.technicalControlDone)) {
+      if (state.mode !== 'PRACTICE' && (!state.lastWaveOfRound || state.technicalControlDone) &&
+          !(state.lastWaveOfRound && state.autoScoring === true && !state.technicalControlDone)) {
         list.push({ id: 'score', label: 'Score', action: 'line_clear', primary: true });
       }
       list.push({
@@ -523,7 +526,11 @@
     }
 
     if (state.mode !== 'PRACTICE') {
-      lines.push({ label: 'Score', value: '3 sounds · red, when the line is clear' });
+      lines.push({
+        label: 'Score',
+        value: state.autoScoring === true ? '3 sounds · automatic when the end finishes'
+                                          : '3 sounds · red, when the line is clear'
+      });
     }
     const rounds = state.qualificationRounds || 2;
     const ends = state.endsPerRound || state.breakAfterEnds || 12;
