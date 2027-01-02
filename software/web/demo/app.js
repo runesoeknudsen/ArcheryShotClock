@@ -32,13 +32,7 @@ function paintClock(state, ms) {
   const face = $('clockFace');
   const group = window.Operator.groupOnClock(state);
   $('clock').textContent = window.Operator.clockFace(state, ms);
-  if (state.phase === 'BREAK' && state.breakWarning) {
-    // Two-minute warning: the countdown reads red here as it does on the
-    // panel, while the lamps keep the break's idle state.
-    $('clock').style.color = '#ff1808';
-  } else {
-    $('clock').style.color = window.Operator.timerColourCss(state);
-  }
+  $('clock').style.color = window.Operator.timerColourCss(state);
   $('clockGroup').hidden = !group;
   if (group) {
     const vertical = state.abcdVertical !== false;
