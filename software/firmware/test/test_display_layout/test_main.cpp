@@ -147,6 +147,61 @@ void test_line_list_parsing() {
   TEST_ASSERT_EQUAL_STRING("CLOCK,SCORE,ARROWS", formatted);
 }
 
+// The between-ends screen is not a 32x16 tile privilege: every panel type
+// renders through the same drawEndLabel hook, but the composed path scales
+// tiles into each line's rectangle, so it is verified on its own terms.
+void test_between_ends_screen_covers_every_panel_type() {
+  DisplayLogic::RenderRequest request;
+  request.content = Core::DisplayContent::Clock;
+  request.light = Core::Light::Red;
+  request.clockSeconds = true;
+  request.remainingMs = 0;
+  request.endNumber = 3;
+  request.showEndLabels = true;
+  request.showAbcd = true;
+  request.details = 2;
+  request.waves = 2;
+  request.phase = Core::Phase::Scoring;
+
+  // The S3 default: three P5 modules stood on end, one clock line.
+  request.geometry = DisplayLogic::geometryFor(DisplayLogic::PanelPreset::P5_96x64,
+                                               DisplayLogic::Orientation::Portrait);
+  DisplayLogic::RenderResult portrait = DisplayLogic::renderFrame(request, large);
+  TEST_ASSERT_EQUAL_STRING("Next 4 CD AB", portrait.text);
+  TEST_ASSERT_GREATER_THAN_UINT16(200, portrait.litPixels);
+
+  // The same screen in landscape, where the composed path scales one tile.
+  request.geometry = DisplayLogic::geometryFor(DisplayLogic::PanelPreset::P5_96x64,
+                                               DisplayLogic::Orientation::Landscape);
+  DisplayLogic::RenderResult landscape = DisplayLogic::renderFrame(request, large);
+  TEST_ASSERT_EQUAL_STRING("Next 4 CD AB", landscape.text);
+  TEST_ASSERT_GREATER_THAN_UINT16(200, landscape.litPixels);
+  TEST_ASSERT_TRUE(landscape.litPixels != portrait.litPixels);
+
+  // The default ESP32 build: two 8x32 panels stacked, which composes one
+  // clock line into 32 columns by 32 rows.
+  request.geometry = DisplayLogic::geometryFor(DisplayLogic::PanelPreset::Led32x16,
+                                               DisplayLogic::Orientation::Portrait);
+  DisplayLogic::RenderResult stacked = DisplayLogic::renderFrame(request, large);
+  TEST_ASSERT_EQUAL_STRING("Next 4 CD AB", stacked.text);
+  TEST_ASSERT_GREATER_THAN_UINT16(70, stacked.litPixels);
+
+  // The letters stay the alarm red in every geometry: the light state is red
+  // and no break warning is involved. The probe is deliberately
+  // coordinate-free, because the composed path scales the tile into each
+  // line's rectangle and the wired path does not.
+  bool foundLit = false;
+  uint32_t colour = 0;
+  for (uint16_t index = 0; index < DisplayLogic::pixelCount(request.geometry) && !foundLit; index++) {
+    if (large[index] != 0) {
+      colour = large[index];
+      foundLit = true;
+    }
+  }
+  TEST_ASSERT_TRUE(foundLit);
+  TEST_ASSERT_EQUAL_HEX32(DisplayLogic::COLOUR_RED, colour);
+}
+
 void test_hub75_vertical_panels_are_rotated() {
   const DisplayLogic::Geometry three =
       DisplayLogic::geometryFor(DisplayLogic::PanelPreset::P5_96x64, DisplayLogic::Orientation::Landscape);
@@ -472,6 +527,7 @@ int main() {
   RUN_TEST(test_64x32_clock_is_not_a_scaled_tile);
   RUN_TEST(test_portrait_stacks_more_lines_in_order);
   RUN_TEST(test_line_list_parsing);
+  RUN_TEST(test_between_ends_screen_covers_every_panel_type);
   RUN_TEST(test_hub75_vertical_panels_are_rotated);
   RUN_TEST(test_hub75_other_panel_chain_lengths);
   RUN_TEST(test_hub75_three_vertical_uses_every_chain_pixel);
