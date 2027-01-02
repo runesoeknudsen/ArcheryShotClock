@@ -382,6 +382,33 @@ void test_reset_session_returns_to_end_one_ready() {
   TEST_ASSERT_TRUE(harness.sink.contains("\"what\":\"reset_session\""));
 }
 
+// A restart is meant to run the same session again, so every session setting
+// must survive it - including the ones a session may have switched on for
+// this event.
+void test_reset_session_restarts_with_the_same_settings() {
+  Harness harness;
+  Core::SessionConfig config;
+  config.mode = Core::Mode::IndividualNonAlternating;
+  config.eventClass = Rules::EventClass::Announced;
+  config.arrowsPerEnd = 3;
+  config.abcdRotation = false;
+  config.autoScoring = true;
+  config.breakEnabled = true;
+  config.breakAfterEnds = 2;
+  config.breakMs = 45000;
+  harness.clock.configure(harness.now, config);
+
+  harness.clock.start(harness.now);
+  harness.advanceSeconds(12);
+  harness.clock.stop(harness.now);
+  harness.clock.resetSession(harness.now);
+
+  TEST_ASSERT_TRUE(harness.clock.config().autoScoring);
+  TEST_ASSERT_TRUE(harness.clock.config().breakEnabled);
+  TEST_ASSERT_EQUAL_UINT8(2, harness.clock.config().breakAfterEnds);
+  TEST_ASSERT_EQUAL_UINT32(45000, harness.clock.config().breakMs);
+}
+
 void test_a_break_follows_scoring_after_the_configured_number_of_ends() {
   Harness harness;
   Core::SessionConfig config;
@@ -1430,6 +1457,7 @@ int main() {
   RUN_TEST(test_art_11_3_3_emergency_gives_at_least_five_signals_from_any_phase);
   RUN_TEST(test_art_10_1_next_end_advances_and_clears_the_arrow_count);
   RUN_TEST(test_reset_session_returns_to_end_one_ready);
+  RUN_TEST(test_reset_session_restarts_with_the_same_settings);
   RUN_TEST(test_a_break_follows_scoring_after_the_configured_number_of_ends);
   RUN_TEST(test_next_end_from_finished_does_not_skip_into_the_break);
   RUN_TEST(test_start_during_a_break_begins_the_next_end);

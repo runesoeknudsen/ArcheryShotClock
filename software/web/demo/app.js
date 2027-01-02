@@ -454,6 +454,7 @@ try {
   $('resumeOccupy').onchange = session;
   $('recalculateOnResume').onchange = session;
   $('firstShooter').onchange = session;
+  $('autoScoring').onchange = session;
   $('abcdRotation').onchange = () => {
     $('waves').value = $('abcdRotation').value === 'false' ? '1' : '2';
     session();

@@ -253,8 +253,21 @@ test('three waves run A then B then C from the core', async ({ page }) => {
   await expect(page.locator('#clockGroup')).toHaveText('C');
 });
 
-test('shows default qualification progress', async ({ page }) => {
+test('the auto-scoring setting survives a session restart in the demo', async ({ page }) => {
   await page.goto('/demo/');
+  await page.getByRole('link', { name: 'Setup' }).click();
+  await page.locator('#autoScoring').selectOption('true');
+  await expect(page.locator('#autoScoring')).toHaveValue('true');
+  await page.getByRole('link', { name: 'Field' }).click();
+  await page.getByRole('button', { name: 'Start Shoot AB' }).click();
+  await expect(page.locator('#phase')).toHaveText('OCCUPY');
+  await page.getByRole('button', { name: 'Restart session' }).click();
+  await expect(page.locator('#phase')).toHaveText('IDLE');
+  await page.getByRole('link', { name: 'Setup' }).click();
+  await expect(page.locator('#autoScoring')).toHaveValue('true');
+});
+
+test('shows default qualification progress', async ({ page }) => {  await page.goto('/demo/');
   await expect(page.locator('#round')).toHaveText('1/2');
   await expect(page.locator('#endInRound')).toHaveText('1/12');
   await expect(page.locator('#situation')).toContainText('Round 1 of 2, end 1 of 12');
